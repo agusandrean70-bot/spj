@@ -1,17 +1,15 @@
 /**
  * BACKEND SISTEM SPJ KEGIATAN DANA BOSP
- * Standar Format Disdikpora Provinsi Bali - SMA Negeri 1 Banjar
- * Anti-Duplikat Folder Drive (Mengunci ID Folder Induk & Subfolder Kegiatan)
+ * - Folder Arsip otomatis diletakkan sejajar dengan file Spreadsheet ini (bukan di Home)
+ * - Foto yang sudah dihapus di Drive otomatis terdeteksi & bisa diunggah ulang
  */
 
 const FOLDER_NAME = "ARSIP_FOTO_SPJ_BOSP";
-// Opsional: Tempel ID Folder ARSIP_FOTO_SPJ_BOSP dari URL Google Drive di sini agar terkunci permanen
-const FIXED_ROOT_FOLDER_ID = "";
+const FIXED_ROOT_FOLDER_ID = ""; // Opsional: isi ID folder arsip jika ingin dikunci manual
 
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
 
-  // 1. Sheet Pengaturan Sekolah & Pejabat
   let sheetSet = ss.getSheetByName("Pengaturan");
   if (!sheetSet) {
     sheetSet = ss.insertSheet("Pengaturan");
@@ -31,11 +29,9 @@ function setupDatabase() {
     sheetSet.setColumnWidths(1, 3, 260);
   }
 
-  // Pastikan folder arsip tunggal terbentuk & ID-nya terkunci di Pengaturan
   const rootFolder = getSingleRootArchiveFolder_(ss);
-  Logger.log("Folder Arsip Terkunci: " + rootFolder.getName() + " | ID: " + rootFolder.getId());
+  Logger.log("Folder Arsip aktif di dalam folder Spreadsheet: " + rootFolder.getName() + " (" + rootFolder.getId() + ")");
 
-  // 2. Sheet Master_Rekening
   let sheetRek = ss.getSheetByName("Master_Rekening");
   if (!sheetRek) {
     sheetRek = ss.insertSheet("Master_Rekening");
@@ -87,7 +83,6 @@ function setupDatabase() {
     sheetRek.setColumnWidth(3, 280);
   }
 
-  // 3. Sheet Data_SPJ
   let sheetSpj = ss.getSheetByName("Data_SPJ");
   if (!sheetSpj) {
     sheetSpj = ss.insertSheet("Data_SPJ");
@@ -103,7 +98,6 @@ function setupDatabase() {
     sheetSpj.getRange(1, 23).setValue("Jenis_Belanja").setFontWeight("bold").setBackground("#dbeafe");
   }
 
-  // 4. Sheet Rincian_Belanja
   let sheetBelanja = ss.getSheetByName("Rincian_Belanja");
   if (!sheetBelanja) {
     sheetBelanja = ss.insertSheet("Rincian_Belanja");
@@ -114,7 +108,6 @@ function setupDatabase() {
     sheetBelanja.getRange("A1:L1").setFontWeight("bold").setBackground("#dcfce7");
   }
 
-  // 5. Sheet Daftar_Penerima
   let sheetPenerima = ss.getSheetByName("Daftar_Penerima");
   if (!sheetPenerima) {
     sheetPenerima = ss.insertSheet("Daftar_Penerima");
@@ -132,11 +125,10 @@ function setupDatabase() {
 }
 
 /**
- * Mengambil SATU folder induk ARSIP_FOTO_SPJ_BOSP yang terkunci berdasarkan ID
- * sehingga tidak pernah membuat folder kembar saat Simpan maupun Edit.
+ * Mengambil SATU folder induk ARSIP_FOTO_SPJ_BOSP yang berada di folder yang SAMA
+ * dengan file Spreadsheet ini (bukan di Home Drive).
  */
 function getSingleRootArchiveFolder_(ss) {
-  // 1. Cek jika FIXED_ROOT_FOLDER_ID diisi langsung di skrip
   if (FIXED_ROOT_FOLDER_ID) {
     try {
       const f = DriveApp.getFolderById(FIXED_ROOT_FOLDER_ID);
@@ -144,7 +136,12 @@ function getSingleRootArchiveFolder_(ss) {
     } catch (e) {}
   }
 
-  // 2. Cek apakah ID folder sudah tersimpan di tab Pengaturan (parameter FOLDER_ARSIP_ID)
+  // Tentukan folder tempat file Spreadsheet SPJ ini berada sekarang
+  const ssFile = DriveApp.getFileById(ss.getId());
+  const parents = ssFile.getParents();
+  const ssParentDir = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+
+  // Cek apakah ID folder tersimpan di tab Pengaturan
   const sheetSet = ss.getSheetByName("Pengaturan");
   let savedId = "";
   let idRowIndex = -1;
@@ -160,6 +157,7 @@ function getSingleRootArchiveFolder_(ss) {
     }
   }
 
+  // Jika folder dengan ID tersimpan masih aktif dan tidak di-trash, pakai langsung
   if (savedId) {
     try {
       const existingFolder = DriveApp.getFolderById(savedId);
@@ -169,13 +167,9 @@ function getSingleRootArchiveFolder_(ss) {
     } catch (e) {}
   }
 
-  // 3. Jika belum ada ID tersimpan, cari folder yang sudah ada di folder induk Spreadsheet atau Root Drive
+  // Cari folder ARSIP_FOTO_SPJ_BOSP khusus di dalam folder tempat Spreadsheet berada
   let targetFolder = null;
-  const ssFile = DriveApp.getFileById(ss.getId());
-  const parents = ssFile.getParents();
-  const parentDir = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
-
-  const localSearch = parentDir.getFoldersByName(FOLDER_NAME);
+  const localSearch = ssParentDir.getFoldersByName(FOLDER_NAME);
   while (localSearch.hasNext()) {
     const candidate = localSearch.next();
     if (!candidate.isTrashed()) {
@@ -184,37 +178,23 @@ function getSingleRootArchiveFolder_(ss) {
     }
   }
 
+  // Jika belum ada di folder Spreadsheet, buat 1 kali di dalam folder Spreadsheet (bukan di Home)
   if (!targetFolder) {
-    const globalSearch = DriveApp.getFoldersByName(FOLDER_NAME);
-    while (globalSearch.hasNext()) {
-      const candidate = globalSearch.next();
-      if (!candidate.isTrashed()) {
-        targetFolder = candidate;
-        break;
-      }
-    }
+    targetFolder = ssParentDir.createFolder(FOLDER_NAME);
   }
 
-  // 4. Buat folder baru HANYA jika benar-benar belum ada satu pun
-  if (!targetFolder) {
-    targetFolder = parentDir.createFolder(FOLDER_NAME);
-  }
-
-  // 5. Kunci ID folder tersebut ke tab Pengaturan agar selamanya memakai folder ini
+  // Simpan/perbarui ID folder tersebut di tab Pengaturan
   if (sheetSet) {
     if (idRowIndex > 0) {
       sheetSet.getRange(idRowIndex, 2).setValue(targetFolder.getId());
     } else {
-      sheetSet.appendRow(["FOLDER_ARSIP_ID", targetFolder.getId(), "ID Folder Induk Arsip Foto (Jangan diubah)"]);
+      sheetSet.appendRow(["FOLDER_ARSIP_ID", targetFolder.getId(), "ID Folder Induk Arsip Foto (Otomatis Terkunci)"]);
     }
   }
 
   return targetFolder;
 }
 
-/**
- * Mengambil atau membuat subfolder kegiatan di dalam folder induk ARSIP_FOTO_SPJ_BOSP
- */
 function getOrCreateSubfolder_(parentFolder, subFolderName) {
   const iter = parentFolder.getFoldersByName(subFolderName);
   while (iter.hasNext()) {
@@ -222,6 +202,28 @@ function getOrCreateSubfolder_(parentFolder, subFolderName) {
     if (!f.isTrashed()) return f;
   }
   return parentFolder.createFolder(subFolderName);
+}
+
+/**
+ * Memfilter daftar foto yang diambil dari Sheets:
+ * Jika file di Google Drive sudah dihapus/di-trash oleh user, otomatis disingkirkan
+ * agar tidak muncul gambar rusak dan user bisa mengunggah foto penggantinya.
+ */
+function filterValidDrivePhotos_(photoList) {
+  if (!Array.isArray(photoList)) return [];
+  return photoList.filter(item => {
+    if (!item || !item.url) return false;
+    const match = String(item.url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      try {
+        const file = DriveApp.getFileById(match[1]);
+        if (file.isTrashed()) return false;
+      } catch (e) {
+        return false; // File sudah dihapus permanen
+      }
+    }
+    return true;
+  });
 }
 
 function doGet(e) {
@@ -272,7 +274,6 @@ function doPost(e) {
         deleteSpjById_(ss, spjId);
       }
 
-      // Gunakan SATU folder induk yang terkunci, lalu masukkan ke subfolder Tanggal - Nama Kegiatan
       const rootArsipFolder = getSingleRootArchiveFolder_(ss);
       const tglFolder = (data.tanggal_mulai || Utilities.formatDate(new Date(), "Asia/Makassar", "yyyy-MM-dd")).trim();
       const safeNamaKegiatan = (data.nama_kegiatan || "Kegiatan_Tanpa_Nama")
@@ -282,7 +283,6 @@ function doPost(e) {
       const activityFolderName = `${tglFolder} - ${safeNamaKegiatan}`;
       const activityFolder = getOrCreateSubfolder_(rootArsipFolder, activityFolderName);
 
-      // Foto lama (URL http) tetap dipertahankan tanpa duplikat, hanya foto baru (base64) yang diupload
       const savedNota = processPhotos_(data.foto_nota || [], activityFolder, "NOTA");
       const savedDok = processPhotos_(data.foto_dokumentasi || [], activityFolder, "DOKUMENTASI");
 
@@ -368,9 +368,20 @@ function doPost(e) {
 
 function processPhotos_(photoList, folder, prefix) {
   return photoList.map((item, idx) => {
+    // Jika masih berupa URL Drive, pastikan filenya masih ada; jika sudah terhapus, abaikan
     if (item.url && item.url.startsWith("http")) {
+      const match = String(item.url).match(/\/d\/([a-zA-Z0-9_-]+)/);
+      if (match && match[1]) {
+        try {
+          const f = DriveApp.getFileById(match[1]);
+          if (f.isTrashed()) return null;
+        } catch (e) {
+          return null;
+        }
+      }
       return { url: item.url, caption: item.caption || "" };
     }
+    // Foto baru (base64) -> simpan ke folder kegiatan di Drive
     if (item.base64 && item.base64.includes(",")) {
       const parts = item.base64.split(",");
       const mimeMatch = parts[0].match(/:(.*?);/);
@@ -466,8 +477,9 @@ function getSpjDetail_(ss, idSpj) {
         total_bruto: Number(r[17] || 0),
         total_pajak: Number(r[18] || 0),
         total_netto: Number(r[19] || 0),
-        foto_nota: safeJsonParse_(r[20]),
-        foto_dokumentasi: safeJsonParse_(r[21]),
+        // Otomatis menyaring foto yang sudah dihapus di Drive
+        foto_nota: filterValidDrivePhotos_(safeJsonParse_(r[20])),
+        foto_dokumentasi: filterValidDrivePhotos_(safeJsonParse_(r[21])),
         jenis_belanja: r[22] || "Belanja Barang dan Jasa"
       };
       break;
