@@ -1,10 +1,12 @@
 /**
  * BACKEND SISTEM SPJ KEGIATAN DANA BOSP
  * Standar Format Disdikpora Provinsi Bali - SMA Negeri 1 Banjar
- * Dilengkapi Master_Rekening dinamis & Subfolder Otomatis per Tanggal Kegiatan
+ * Anti-Duplikat Folder Drive (Mengunci ID Folder Induk & Subfolder Kegiatan)
  */
 
 const FOLDER_NAME = "ARSIP_FOTO_SPJ_BOSP";
+// Opsional: Tempel ID Folder ARSIP_FOTO_SPJ_BOSP dari URL Google Drive di sini agar terkunci permanen
+const FIXED_ROOT_FOLDER_ID = "";
 
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -17,7 +19,7 @@ function setupDatabase() {
     sheetSet.appendRow(["NAMA_PEMDA", "PEMERINTAH PROVINSI BALI", "Kop Baris 1"]);
     sheetSet.appendRow(["NAMA_DINAS", "DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA", "Kop Baris 2"]);
     sheetSet.appendRow(["NAMA_SEKOLAH", "SMA NEGERI 1 BANJAR", "Kop Baris 3"]);
-    sheetSet.appendRow(["ALAMAT_SEKOLAH", "Jl. Raya Banjar, Kec. Banjar, Kab. Buleleng, Bali 81152", "Alamat & Kontak Kop"]);
+    sheetSet.appendRow(["ALAMAT_SEKOLAH", "Alamat : Desa Banyuatis, Kec. Banjar, Kab. Buleleng, Bali 81152", "Alamat & Kontak Kop"]);
     sheetSet.appendRow(["TAHUN_ANGGARAN", "2026", "Tahun Anggaran BOSP"]);
     sheetSet.appendRow(["NAMA_KEPSEK", "Nama Kepala Sekolah, S.Pd., M.Pd.", "Diisi manual di sini"]);
     sheetSet.appendRow(["NIP_KEPSEK", "19700101 199512 1 001", "Diisi manual di sini"]);
@@ -29,7 +31,11 @@ function setupDatabase() {
     sheetSet.setColumnWidths(1, 3, 260);
   }
 
-  // 2. Sheet Master_Rekening (Dikelola langsung dari Spreadsheet)
+  // Pastikan folder arsip tunggal terbentuk & ID-nya terkunci di Pengaturan
+  const rootFolder = getSingleRootArchiveFolder_(ss);
+  Logger.log("Folder Arsip Terkunci: " + rootFolder.getName() + " | ID: " + rootFolder.getId());
+
+  // 2. Sheet Master_Rekening
   let sheetRek = ss.getSheetByName("Master_Rekening");
   if (!sheetRek) {
     sheetRek = ss.insertSheet("Master_Rekening");
@@ -123,17 +129,99 @@ function setupDatabase() {
   if (defaultSheet && defaultSheet.getLastRow() === 0) {
     ss.deleteSheet(defaultSheet);
   }
-
-  getOrCreateFolder_(DriveApp.getRootFolder(), FOLDER_NAME);
-  Logger.log("Setup Database & Master_Rekening SPJ BOSP Selesai!");
 }
 
-function getOrCreateFolder_(parentFolder, folderName) {
-  const folders = parentFolder.getFoldersByName(folderName);
-  if (folders.hasNext()) {
-    return folders.next();
+/**
+ * Mengambil SATU folder induk ARSIP_FOTO_SPJ_BOSP yang terkunci berdasarkan ID
+ * sehingga tidak pernah membuat folder kembar saat Simpan maupun Edit.
+ */
+function getSingleRootArchiveFolder_(ss) {
+  // 1. Cek jika FIXED_ROOT_FOLDER_ID diisi langsung di skrip
+  if (FIXED_ROOT_FOLDER_ID) {
+    try {
+      const f = DriveApp.getFolderById(FIXED_ROOT_FOLDER_ID);
+      if (!f.isTrashed()) return f;
+    } catch (e) {}
   }
-  return parentFolder.createFolder(folderName);
+
+  // 2. Cek apakah ID folder sudah tersimpan di tab Pengaturan (parameter FOLDER_ARSIP_ID)
+  const sheetSet = ss.getSheetByName("Pengaturan");
+  let savedId = "";
+  let idRowIndex = -1;
+
+  if (sheetSet) {
+    const rows = sheetSet.getDataRange().getValues();
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() === "FOLDER_ARSIP_ID") {
+        savedId = String(rows[i][1] || "").trim();
+        idRowIndex = i + 1;
+        break;
+      }
+    }
+  }
+
+  if (savedId) {
+    try {
+      const existingFolder = DriveApp.getFolderById(savedId);
+      if (!existingFolder.isTrashed()) {
+        return existingFolder;
+      }
+    } catch (e) {}
+  }
+
+  // 3. Jika belum ada ID tersimpan, cari folder yang sudah ada di folder induk Spreadsheet atau Root Drive
+  let targetFolder = null;
+  const ssFile = DriveApp.getFileById(ss.getId());
+  const parents = ssFile.getParents();
+  const parentDir = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+
+  const localSearch = parentDir.getFoldersByName(FOLDER_NAME);
+  while (localSearch.hasNext()) {
+    const candidate = localSearch.next();
+    if (!candidate.isTrashed()) {
+      targetFolder = candidate;
+      break;
+    }
+  }
+
+  if (!targetFolder) {
+    const globalSearch = DriveApp.getFoldersByName(FOLDER_NAME);
+    while (globalSearch.hasNext()) {
+      const candidate = globalSearch.next();
+      if (!candidate.isTrashed()) {
+        targetFolder = candidate;
+        break;
+      }
+    }
+  }
+
+  // 4. Buat folder baru HANYA jika benar-benar belum ada satu pun
+  if (!targetFolder) {
+    targetFolder = parentDir.createFolder(FOLDER_NAME);
+  }
+
+  // 5. Kunci ID folder tersebut ke tab Pengaturan agar selamanya memakai folder ini
+  if (sheetSet) {
+    if (idRowIndex > 0) {
+      sheetSet.getRange(idRowIndex, 2).setValue(targetFolder.getId());
+    } else {
+      sheetSet.appendRow(["FOLDER_ARSIP_ID", targetFolder.getId(), "ID Folder Induk Arsip Foto (Jangan diubah)"]);
+    }
+  }
+
+  return targetFolder;
+}
+
+/**
+ * Mengambil atau membuat subfolder kegiatan di dalam folder induk ARSIP_FOTO_SPJ_BOSP
+ */
+function getOrCreateSubfolder_(parentFolder, subFolderName) {
+  const iter = parentFolder.getFoldersByName(subFolderName);
+  while (iter.hasNext()) {
+    const f = iter.next();
+    if (!f.isTrashed()) return f;
+  }
+  return parentFolder.createFolder(subFolderName);
 }
 
 function doGet(e) {
@@ -184,16 +272,17 @@ function doPost(e) {
         deleteSpjById_(ss, spjId);
       }
 
-      // Buat subfolder berdasarkan Tanggal Kegiatan & Nama Kegiatan di Google Drive
-      const rootArsipFolder = getOrCreateFolder_(DriveApp.getRootFolder(), FOLDER_NAME);
+      // Gunakan SATU folder induk yang terkunci, lalu masukkan ke subfolder Tanggal - Nama Kegiatan
+      const rootArsipFolder = getSingleRootArchiveFolder_(ss);
       const tglFolder = (data.tanggal_mulai || Utilities.formatDate(new Date(), "Asia/Makassar", "yyyy-MM-dd")).trim();
       const safeNamaKegiatan = (data.nama_kegiatan || "Kegiatan_Tanpa_Nama")
         .replace(/[\\/:*?"<>|]/g, "")
         .trim()
         .substring(0, 60);
       const activityFolderName = `${tglFolder} - ${safeNamaKegiatan}`;
-      const activityFolder = getOrCreateFolder_(rootArsipFolder, activityFolderName);
+      const activityFolder = getOrCreateSubfolder_(rootArsipFolder, activityFolderName);
 
+      // Foto lama (URL http) tetap dipertahankan tanpa duplikat, hanya foto baru (base64) yang diupload
       const savedNota = processPhotos_(data.foto_nota || [], activityFolder, "NOTA");
       const savedDok = processPhotos_(data.foto_dokumentasi || [], activityFolder, "DOKUMENTASI");
 
