@@ -9,32 +9,75 @@
   <style>
     body { font-family: 'Inter', sans-serif; }
     
-    /* Styling Khusus Cetak SPJ Resmi Dinas (A4 / F4) */
+    /* Styling Khusus Cetak SPJ Resmi Dinas (A4) */
     @media print {
-      body { background: #fff !important; color: #000 !important; margin: 0; padding: 0; }
+      @page {
+        size: A4 portrait;
+        margin: 12mm 15mm;
+      }
+      html, body {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
       .no-print { display: none !important; }
-      #print-area { display: block !important; width: 100%; }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
       .spj-page {
-        page-break-after: always;
-        break-after: page;
-        padding: 12mm 15mm;
-        box-sizing: border-box;
+        display: block !important;
+        position: relative !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid;
         font-family: "Times New Roman", Times, serif;
         font-size: 11.5pt;
-        line-height: 1.4;
+        line-height: 1.45;
         color: #000;
       }
       .spj-page:last-child {
-        page-break-after: auto;
-        break-after: auto;
+        page-break-after: auto !important;
+        break-after: auto !important;
       }
-      table.formal-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+      .cover-page {
+        min-height: 255mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+      table.formal-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+        page-break-inside: auto;
+      }
+      table.formal-table tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
       table.formal-table th, table.formal-table td {
         border: 1px solid #000;
         padding: 5px 7px;
         font-size: 10.5pt;
+        vertical-align: top;
       }
-      table.formal-table th { background-color: #f3f4f6 !important; -webkit-print-color-adjust: exact; }
+      table.formal-table th {
+        background-color: #f3f4f6 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
     }
 
     @media screen {
@@ -52,14 +95,20 @@
         box-shadow: 0 10px 25px rgba(0,0,0,0.12);
         font-family: "Times New Roman", Times, serif;
         font-size: 11.5pt;
-        line-height: 1.4;
+        line-height: 1.45;
         color: #000;
+      }
+      #print-area.preview-mode .cover-page {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
       }
       table.formal-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
       table.formal-table th, table.formal-table td {
         border: 1px solid #000;
         padding: 5px 7px;
         font-size: 10.5pt;
+        vertical-align: top;
       }
       table.formal-table th { background-color: #f3f4f6; }
     }
@@ -83,10 +132,10 @@
         <span id="connection-badge" class="text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30">
           Menghubungkan...
         </span>
-        <button onclick="switchView('dashboard')" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-800 hover:bg-indigo-700 transition">
+        <button type="button" onclick="switchView('dashboard')" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-indigo-800 hover:bg-indigo-700 transition">
           Daftar SPJ
         </button>
-        <button onclick="startNewSpj()" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-amber-400 text-indigo-950 hover:bg-amber-300 transition shadow">
+        <button type="button" onclick="startNewSpj()" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-amber-400 text-indigo-950 hover:bg-amber-300 transition shadow">
           + Buat SPJ Baru
         </button>
       </div>
@@ -104,10 +153,10 @@
           <p class="text-sm text-slate-500">Pilih kegiatan untuk mencetak ulang paket SPJ lengkap atau mengedit rincian.</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="loadInitialData()" class="px-3 py-2 text-sm rounded-xl border border-slate-300 hover:bg-slate-50 font-medium">
+          <button type="button" onclick="loadInitialData(true)" class="px-3 py-2 text-sm rounded-xl border border-slate-300 hover:bg-slate-50 font-medium">
             Refresh Data
           </button>
-          <button onclick="startNewSpj()" class="px-4 py-2 text-sm rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm">
+          <button type="button" onclick="startNewSpj()" class="px-4 py-2 text-sm rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm">
             + Susun SPJ Baru
           </button>
         </div>
@@ -428,13 +477,13 @@
     <div id="preview-toolbar" class="hidden bg-indigo-950 text-white p-4 rounded-2xl mb-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
       <div>
         <div class="font-bold text-sm">Mode Pratinjau Berkas SPJ Lengkap</div>
-        <div class="text-xs text-indigo-200">Periksa seluruh halaman di bawah, lalu klik Cetak / Simpan PDF (Ukuran Kertas A4 / F4).</div>
+        <div class="text-xs text-indigo-200">Periksa seluruh halaman di bawah, lalu klik Cetak / Simpan PDF (Ukuran Kertas A4).</div>
       </div>
       <div class="flex items-center gap-2">
-        <button onclick="closePreview()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium">
+        <button type="button" onclick="closePreview()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium">
           Kembali ke Form
         </button>
-        <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-amber-400 text-indigo-950 hover:bg-amber-300 text-sm font-bold shadow">
+        <button type="button" onclick="window.print()" class="px-5 py-2 rounded-xl bg-amber-400 text-indigo-950 hover:bg-amber-300 text-sm font-bold shadow">
           Cetak / Simpan PDF Sekarang
         </button>
       </div>
@@ -442,7 +491,7 @@
 
   </main>
 
-  <!-- AREA DOKUMEN CETAK SPJ (TERSEMBUNYI SAAT INPUT, TAMPIL SAAT PREVIEW / PRINT) -->
+  <!-- AREA DOKUMEN CETAK SPJ -->
   <div id="print-area" class="hidden"></div>
 
   <script>
@@ -475,17 +524,20 @@
 
     // Inisialisasi Awal
     window.addEventListener("DOMContentLoaded", () => {
-      loadInitialData();
+      loadInitialData(false);
       addBelanjaRow();
     });
 
-    async function loadInitialData() {
+    async function loadInitialData(isManualRefresh = false) {
       const badge = document.getElementById("connection-badge");
       if (!GAS_API_URL) {
         badge.textContent = "Mode Offline / Lokal";
         badge.className = "text-xs px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/30";
         updateSettingsUI();
         renderHistoryTable();
+        if (isManualRefresh) {
+          alert("Aplikasi masih berjalan dalam Mode Offline karena variabel GAS_API_URL di dalam index.html belum diisi URL Web App (.exec) Google Apps Script.");
+        }
         return;
       }
 
@@ -505,6 +557,9 @@
         console.error(err);
         badge.textContent = "Gagal Koneksi GAS";
         badge.className = "text-xs px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30";
+        if (isManualRefresh) {
+          alert("Gagal mengambil data dari Google Sheets: " + err.message);
+        }
       }
     }
 
@@ -536,10 +591,10 @@
           <td class="py-3 px-4 text-right font-semibold text-slate-800">${formatRupiah(item.total_bruto)}</td>
           <td class="py-3 px-4 text-right text-rose-600">${formatRupiah(item.total_pajak)}</td>
           <td class="py-3 px-4 text-center space-x-1">
-            <button onclick="openDetailSpj('${item.id_spj}', true)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">
+            <button type="button" onclick="openDetailSpj('${item.id_spj}', true)" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold">
               Cetak
             </button>
-            <button onclick="openDetailSpj('${item.id_spj}', false)" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">
+            <button type="button" onclick="openDetailSpj('${item.id_spj}', false)" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-semibold">
               Edit
             </button>
           </td>
@@ -549,9 +604,12 @@
 
     // Navigasi View & Step
     function switchView(view) {
-      closePreview();
+      document.getElementById("print-area").classList.add("hidden");
+      document.getElementById("print-area").classList.remove("preview-mode");
+      document.getElementById("preview-toolbar").classList.add("hidden");
       document.getElementById("view-dashboard").classList.toggle("hidden", view !== "dashboard");
       document.getElementById("view-form").classList.toggle("hidden", view !== "form");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function setStep(stepNum) {
@@ -621,7 +679,6 @@
         belanjaItems[idx][field] = Number(val) || 0;
       } else if (field === "jenis_pajak") {
         belanjaItems[idx].jenis_pajak = val;
-        // Set tarif otomatis sesuai jenis pajak BOSP
         if (val === "PB1 (10%)") belanjaItems[idx].tarif_pajak = 10;
         else if (val === "PPN (11%)") belanjaItems[idx].tarif_pajak = 11;
         else if (val === "PPh 22 (1.5%)") belanjaItems[idx].tarif_pajak = 1.5;
@@ -638,7 +695,6 @@
       const bruto = Math.round(item.volume * item.harga_satuan);
       let pajak = 0;
       if (item.jenis_pajak === "PB1 (10%)") {
-        // PB1 biasanya dihitung dari DPP (100/110 * bruto * 10%) atau 10% langsung; standar praktis nota:
         pajak = Math.round((bruto / 1.1) * 0.10);
       } else if (item.jenis_pajak === "PPN (11%)") {
         pajak = Math.round((bruto / 1.11) * 0.11);
@@ -678,10 +734,10 @@
               <input type="number" min="1" value="${item.volume}" onchange="updateBelanjaField(${idx}, 'volume', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-center" />
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(item.satuan)}" onchange="updateBelanjaField(${idx}, 'satuan', this.value)" placeholder="Kotak/Pcs" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              <input type="text" value="${escapeHtml(item.satuan)}" onchange="updateBelanjaField(${idx}, 'satuan', this.value)" placeholder="Kotak/Pcs" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
             </td>
             <td class="p-2">
-              <input type="number" min="0" value="${item.harga_satuan}" onchange="updateBelanjaField(${idx}, 'harga_satuan', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-right" />
+              <input type="number" min="0" value="${item.harga_satuan}" onchange="updateBelanjaField(${idx}, 'harga_satuan', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-right" />
             </td>
             <td class="p-2">
               <select onchange="updateBelanjaField(${idx}, 'jenis_pajak', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
@@ -765,7 +821,7 @@
               <input type="text" value="${escapeHtml(p.nama)}" onchange="updatePenerimaField(${idx}, 'nama', this.value)" placeholder="Nama penerima..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(p.nip_nik)}" onchange="updatePenerimaField(${idx}, 'nip_nik', this.value)" placeholder="NIP / NIK" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              <input type="text" value="${escapeHtml(p.nip_nik)}" onchange="updatePenerimaField(${idx}, 'nip_nik', this.value)" placeholder="NIP / NIK" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
             </td>
             <td class="p-2">
               <select onchange="updatePenerimaField(${idx}, 'golongan', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
@@ -780,10 +836,10 @@
               </select>
             </td>
             <td class="p-2">
-              <input type="text" value="${escapeHtml(p.jabatan)}" onchange="updatePenerimaField(${idx}, 'jabatan', this.value)" placeholder="Narasumber/Juri" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs" />
+              <input type="text" value="${escapeHtml(p.jabatan)}" onchange="updatePenerimaField(${idx}, 'jabatan', this.value)" placeholder="Narasumber/Juri" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
             </td>
             <td class="p-2">
-              <input type="number" min="0" value="${p.bruto}" onchange="updatePenerimaField(${idx}, 'bruto', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-right" />
+              <input type="number" min="0" value="${p.bruto}" onchange="updatePenerimaField(${idx}, 'bruto', this.value)" class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-right" />
             </td>
             <td class="p-2 text-right text-rose-600 text-xs">${formatRupiah(calc.potongan)}</td>
             <td class="p-2 text-right font-semibold text-slate-800 text-xs">${formatRupiah(calc.diterima)}</td>
@@ -809,7 +865,6 @@
         reader.onload = e => {
           const img = new Image();
           img.onload = () => {
-            // Kompres gambar maksimal lebar 1000px agar ringan dikirim ke GAS
             const canvas = document.createElement("canvas");
             const maxW = 1000;
             const scale = img.width > maxW ? maxW / img.width : 1;
@@ -912,7 +967,7 @@
       }
 
       if (!GAS_API_URL) {
-        alert("GAS_API_URL belum diisi, menampilkan pratinjau cetak SPJ secara lokal.");
+        alert("GAS_API_URL belum diisi di index.html, menampilkan pratinjau cetak SPJ secara lokal.");
         previewAndPrintSpj(false, data);
         return;
       }
@@ -930,7 +985,7 @@
         if (json.status === "success") {
           document.getElementById("f-id-spj").value = json.id_spj;
           data.id_spj = json.id_spj;
-          loadInitialData();
+          loadInitialData(false);
           previewAndPrintSpj(false, data);
         } else {
           alert("Gagal menyimpan: " + json.message);
@@ -1009,29 +1064,29 @@
 
       // 1. HALAMAN COVER SPJ
       let html = `
-        <div class="spj-page" style="display: flex; flex-direction: column; justify-content: space-between; text-align: center;">
+        <div class="spj-page cover-page" style="text-align: center;">
           <div>
             ${getKopSuratHtml()}
-            <div style="margin-top: 40px;">
+            <div style="margin-top: 36px;">
               <div style="font-size: 16pt; font-weight: bold; text-decoration: underline;">SURAT PERTANGGUNGJAWABAN (SPJ)</div>
               <div style="font-size: 13pt; font-weight: bold; margin-top: 6px;">DANA BANTUAN OPERASIONAL SATUAN PENDIDIKAN (${escapeHtml(data.sumber_dana.toUpperCase())})</div>
               <div style="font-size: 12pt; margin-top: 4px;">TAHUN ANGGARAN ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</div>
             </div>
           </div>
 
-          <div style="border: 2px solid #000; padding: 20px; margin: 30px auto; width: 88%; text-align: left;">
-            <table style="width: 100%; font-size: 11.5pt; line-height: 1.7;">
-              <tr><td style="width: 34%; font-weight: bold;">Nama Kegiatan</td><td style="width: 3%;">:</td><td style="font-weight: bold;">${escapeHtml(data.nama_kegiatan || "-")}</td></tr>
-              <tr><td style="font-weight: bold;">Kode Rekening / ARKAS</td><td>:</td><td>${escapeHtml(data.kode_rekening || "-")}</td></tr>
-              <tr><td style="font-weight: bold;">Dasar Pelaksanaan</td><td>:</td><td>SK / ST No. ${escapeHtml(data.nomor_sk || "-")}</td></tr>
-              <tr><td style="font-weight: bold;">Waktu Pelaksanaan</td><td>:</td><td>${formatDateIndo(data.tanggal_mulai)} ${data.tanggal_selesai && data.tanggal_selesai !== data.tanggal_mulai ? "s.d. " + formatDateIndo(data.tanggal_selesai) : ""}</td></tr>
-              <tr><td style="font-weight: bold;">Tempat</td><td>:</td><td>${escapeHtml(data.tempat_kegiatan || "-")}</td></tr>
-              <tr><td style="font-weight: bold;">Ketua Panitia / Pelaksana</td><td>:</td><td>${escapeHtml(data.nama_pptk || "-")}</td></tr>
-              <tr><td style="font-weight: bold;">Jumlah Anggaran (Bruto)</td><td>:</td><td style="font-weight: bold;">${formatRupiah(data.total_bruto)}</td></tr>
+          <div style="border: 2px solid #000; padding: 18px; margin: 24px auto; width: 90%; text-align: left;">
+            <table style="width: 100%; font-size: 11.5pt; line-height: 1.7; border-collapse: collapse;">
+              <tr><td style="width: 34%; font-weight: bold; vertical-align: top;">Nama Kegiatan</td><td style="width: 3%; vertical-align: top;">:</td><td style="font-weight: bold; vertical-align: top;">${escapeHtml(data.nama_kegiatan || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Kode Rekening / ARKAS</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(data.kode_rekening || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Dasar Pelaksanaan</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">SK / ST No. ${escapeHtml(data.nomor_sk || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Waktu Pelaksanaan</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${formatDateIndo(data.tanggal_mulai)} ${data.tanggal_selesai && data.tanggal_selesai !== data.tanggal_mulai ? "s.d. " + formatDateIndo(data.tanggal_selesai) : ""}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Tempat</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(data.tempat_kegiatan || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Ketua Panitia / Pelaksana</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(data.nama_pptk || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Jumlah Anggaran (Bruto)</td><td style="vertical-align: top;">:</td><td style="font-weight: bold; vertical-align: top;">${formatRupiah(data.total_bruto)}</td></tr>
             </table>
           </div>
 
-          <div style="margin-bottom: 20px;">
+          <div style="margin-bottom: 16px;">
             <div style="font-weight: bold; font-size: 12pt;">${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
             <div style="font-size: 11pt;">TAHUN ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</div>
           </div>
@@ -1043,70 +1098,79 @@
         <div class="spj-page">
           ${getKopSuratHtml()}
           <div style="border: 1.5px solid #000; padding: 14px;">
-            <div style="display: flex; justify-content: space-between; font-size: 10pt; border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 10px;">
-              <div><strong>Tahun Anggaran:</strong> ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</div>
-              <div><strong>Kode Rekening:</strong> ${escapeHtml(data.kode_rekening || "-")}</div>
-            </div>
+            <table style="width: 100%; font-size: 10pt; border-bottom: 1px solid #000; margin-bottom: 10px; padding-bottom: 6px;">
+              <tr>
+                <td style="text-align: left;"><strong>Tahun Anggaran:</strong> ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</td>
+                <td style="text-align: right;"><strong>Kode Rekening:</strong> ${escapeHtml(data.kode_rekening || "-")}</td>
+              </tr>
+            </table>
             <div style="text-align: center; font-size: 14pt; font-weight: bold; text-decoration: underline; margin-bottom: 12px;">
               KUITANSI / BUKTI PEMBAYARAN
             </div>
 
-            <table style="width: 100%; font-size: 11pt; line-height: 1.6;">
+            <table style="width: 100%; font-size: 11pt; line-height: 1.6; border-collapse: collapse;">
               <tr>
-                <td style="width: 28%; vertical-align: top;">Sudah Terima Dari</td>
-                <td style="width: 2%; vertical-align: top;">:</td>
-                <td><strong>Bendahara Dana ${escapeHtml(data.sumber_dana)} ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</strong></td>
+                <td style="width: 28%; vertical-align: top; padding-bottom: 6px;">Sudah Terima Dari</td>
+                <td style="width: 2%; vertical-align: top; padding-bottom: 6px;">:</td>
+                <td style="padding-bottom: 6px;"><strong>Bendahara Dana ${escapeHtml(data.sumber_dana)} ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</strong></td>
               </tr>
               <tr>
-                <td style="vertical-align: top;">Uang Sebanyak</td>
-                <td style="vertical-align: top;">:</td>
-                <td style="background: #f3f4f6; border: 1px solid #000; padding: 4px 8px; font-style: italic; font-weight: bold;">
+                <td style="vertical-align: top; padding-bottom: 6px;">Uang Sebanyak</td>
+                <td style="vertical-align: top; padding-bottom: 6px;">:</td>
+                <td style="background: #f3f4f6; border: 1px solid #000; padding: 5px 8px; font-style: italic; font-weight: bold;">
                   # ${terbilang(data.total_bruto)} Rupiah #
                 </td>
               </tr>
               <tr>
-                <td style="vertical-align: top;">Untuk Pembayaran</td>
-                <td style="vertical-align: top;">:</td>
-                <td>
+                <td style="vertical-align: top; padding-top: 6px;">Untuk Pembayaran</td>
+                <td style="vertical-align: top; padding-top: 6px;">:</td>
+                <td style="padding-top: 6px;">
                   Belanja / Biaya Pelaksanaan Kegiatan <strong>${escapeHtml(data.nama_kegiatan)}</strong> pada ${escapeHtml(schoolSettings.NAMA_SEKOLAH)} sesuai rincian nota/daftar terlampir.
                 </td>
               </tr>
             </table>
 
-            <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: flex-start;">
-              <div style="border: 1.5px solid #000; padding: 8px 12px; width: 48%; font-size: 10.5pt;">
-                <table style="width: 100%;">
-                  <tr><td>Jumlah Bruto</td><td>:</td><td style="text-align: right; font-weight: bold;">${formatRupiah(data.total_bruto)}</td></tr>
-                  <tr><td>Potongan Pajak</td><td>:</td><td style="text-align: right;">${formatRupiah(data.total_pajak)}</td></tr>
-                  <tr style="border-top: 1px solid #000;"><td style="font-weight: bold;">Jumlah Bersih</td><td>:</td><td style="text-align: right; font-weight: bold;">${formatRupiah(data.total_netto)}</td></tr>
-                </table>
-              </div>
+            <table style="width: 100%; margin-top: 16px; border-collapse: collapse;">
+              <tr>
+                <td style="width: 48%; vertical-align: top;">
+                  <div style="border: 1.5px solid #000; padding: 8px 12px; font-size: 10.5pt;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                      <tr><td>Jumlah Bruto</td><td>:</td><td style="text-align: right; font-weight: bold;">${formatRupiah(data.total_bruto)}</td></tr>
+                      <tr><td>Potongan Pajak</td><td>:</td><td style="text-align: right;">${formatRupiah(data.total_pajak)}</td></tr>
+                      <tr style="border-top: 1px solid #000;"><td style="font-weight: bold; padding-top: 4px;">Jumlah Bersih</td><td style="padding-top: 4px;">:</td><td style="text-align: right; font-weight: bold; padding-top: 4px;">${formatRupiah(data.total_netto)}</td></tr>
+                    </table>
+                  </div>
+                </td>
+                <td style="width: 4%;"></td>
+                <td style="width: 48%; text-align: center; vertical-align: top; font-size: 10.5pt;">
+                  <div>Banjar, ${tglCetak}</div>
+                  <div>Yang Menerima / Ketua Panitia,</div>
+                  <div style="height: 52px;"></div>
+                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_penyedia || data.nama_pptk || "....................................")}</div>
+                  <div>${data.nama_penyedia ? "Penyedia / Rekanan" : (data.nip_pptk ? "NIP. " + escapeHtml(data.nip_pptk) : "")}</div>
+                </td>
+              </tr>
+            </table>
 
-              <div style="width: 46%; text-align: center; font-size: 10.5pt;">
-                <div>Banjar, ${tglCetak}</div>
-                <div>Yang Menerima / Ketua Panitia,</div>
-                <div style="height: 52px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_penyedia || data.nama_pptk || "....................................")}</div>
-                <div>${data.nama_penyedia ? "Penyedia / Rekanan" : (data.nip_pptk ? "NIP. " + escapeHtml(data.nip_pptk) : "")}</div>
-              </div>
-            </div>
-
-            <div style="margin-top: 18px; border-top: 1px solid #000; padding-top: 12px; display: flex; justify-content: space-between; text-align: center; font-size: 10.5pt;">
-              <div style="width: 48%;">
-                <div>Mengetahui / Setuju Dibayar,</div>
-                <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
-                <div style="height: 55px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
-                <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
-              </div>
-              <div style="width: 48%;">
-                <div>Lunas Dibayar Tanggal: ${tglCetak}</div>
-                <div>Bendahara ${escapeHtml(data.sumber_dana)}</div>
-                <div style="height: 55px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_BENDAHARA)}</div>
-                <div>NIP. ${escapeHtml(schoolSettings.NIP_BENDAHARA)}</div>
-              </div>
-            </div>
+            <table style="width: 100%; margin-top: 18px; border-top: 1px solid #000; padding-top: 12px; text-align: center; font-size: 10.5pt; border-collapse: collapse;">
+              <tr>
+                <td style="width: 48%; padding-top: 12px;">
+                  <div>Mengetahui / Setuju Dibayar,</div>
+                  <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
+                  <div style="height: 55px;"></div>
+                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
+                  <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
+                </td>
+                <td style="width: 4%;"></td>
+                <td style="width: 48%; padding-top: 12px;">
+                  <div>Lunas Dibayar Tanggal: ${tglCetak}</div>
+                  <div>Bendahara ${escapeHtml(data.sumber_dana)}</div>
+                  <div style="height: 55px;"></div>
+                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_BENDAHARA)}</div>
+                  <div>NIP. ${escapeHtml(schoolSettings.NIP_BENDAHARA)}</div>
+                </td>
+              </tr>
+            </table>
           </div>
         </div>
       `;
@@ -1131,10 +1195,10 @@
                 <tr>
                   <th style="width: 5%;">No</th>
                   <th>Uraian Barang / Jasa</th>
-                  <th style="width: 12%;">Volume</th>
+                  <th style="width: 13%;">Volume</th>
                   <th style="width: 15%;">Harga Satuan</th>
                   <th style="width: 16%;">Jumlah Bruto</th>
-                  <th style="width: 15%;">Pajak</th>
+                  <th style="width: 14%;">Pajak</th>
                   <th style="width: 16%;">Jumlah Netto</th>
                 </tr>
               </thead>
@@ -1142,7 +1206,7 @@
                 ${data.rincian_belanja.map((b, i) => `
                   <tr>
                     <td style="text-align: center;">${i + 1}</td>
-                    <td>${escapeHtml(b.uraian)} <br><span style="font-size: 9pt; color: #444;">(${escapeHtml(b.kategori)} - ${escapeHtml(b.jenis_pajak)})</span></td>
+                    <td>${escapeHtml(b.uraian)}<br><span style="font-size: 9pt; color: #333;">(${escapeHtml(b.kategori)} - ${escapeHtml(b.jenis_pajak)})</span></td>
                     <td style="text-align: center;">${b.volume} ${escapeHtml(b.satuan)}</td>
                     <td style="text-align: right;">${formatRupiah(b.harga_satuan)}</td>
                     <td style="text-align: right;">${formatRupiah(b.jumlah_bruto)}</td>
@@ -1160,7 +1224,7 @@
             </table>
 
             <!-- Berita Acara Serah Terima Singkat -->
-            <div style="margin-top: 22px; border-top: 1.5px solid #000; padding-top: 12px;">
+            <div style="margin-top: 22px; border-top: 1.5px solid #000; padding-top: 12px; page-break-inside: avoid;">
               <div style="text-align: center; font-weight: bold; text-decoration: underline; margin-bottom: 8px;">
                 BERITA ACARA PEMERIKSAAN & SERAH TERIMA BARANG/JASA
               </div>
@@ -1168,19 +1232,22 @@
                 Pada hari ini tanggal <strong>${tglCetak}</strong>, kami yang bertanda tangan di bawah ini telah melakukan pemeriksaan dan serah terima hasil pekerjaan/pengadaan barang/jasa dari <strong>${escapeHtml(data.nama_penyedia || "Penyedia/Rekanan")}</strong> (${escapeHtml(data.alamat_penyedia || "-")}) untuk keperluan kegiatan <strong>${escapeHtml(data.nama_kegiatan)}</strong> pada ${escapeHtml(schoolSettings.NAMA_SEKOLAH)} dalam keadaan baik dan lengkap sesuai daftar di atas.
               </p>
 
-              <div style="margin-top: 16px; display: flex; justify-content: space-between; text-align: center; font-size: 10.5pt;">
-                <div style="width: 45%;">
-                  <div>Yang Menyerahkan / Penyedia,</div>
-                  <div style="height: 50px;"></div>
-                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_penyedia || "....................................")}</div>
-                </div>
-                <div style="width: 45%;">
-                  <div>Yang Menerima / Pengurus Barang,</div>
-                  <div style="height: 50px;"></div>
-                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_PENGURUS_BARANG)}</div>
-                  <div>NIP. ${escapeHtml(schoolSettings.NIP_PENGURUS_BARANG)}</div>
-                </div>
-              </div>
+              <table style="width: 100%; margin-top: 16px; text-align: center; font-size: 10.5pt; border-collapse: collapse;">
+                <tr>
+                  <td style="width: 48%; vertical-align: top;">
+                    <div>Yang Menyerahkan / Penyedia,</div>
+                    <div style="height: 50px;"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_penyedia || "....................................")}</div>
+                  </td>
+                  <td style="width: 4%;"></td>
+                  <td style="width: 48%; vertical-align: top;">
+                    <div>Yang Menerima / Pengurus Barang,</div>
+                    <div style="height: 50px;"></div>
+                    <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_PENGURUS_BARANG)}</div>
+                    <div>NIP. ${escapeHtml(schoolSettings.NIP_PENGURUS_BARANG)}</div>
+                  </td>
+                </tr>
+              </table>
             </div>
           </div>
         `;
@@ -1206,7 +1273,7 @@
                 <tr>
                   <th style="width: 5%;">No</th>
                   <th>Nama & NIP/NIK</th>
-                  <th style="width: 18%;">Peran / Golongan</th>
+                  <th style="width: 20%;">Peran / Golongan</th>
                   <th style="width: 15%;">Jumlah Bruto</th>
                   <th style="width: 14%;">Potongan PPh 21</th>
                   <th style="width: 15%;">Jumlah Diterima</th>
@@ -1235,22 +1302,25 @@
               </tbody>
             </table>
 
-            <div style="margin-top: 24px; display: flex; justify-content: space-between; text-align: center; font-size: 10.5pt;">
-              <div style="width: 45%;">
-                <div>Mengetahui,</div>
-                <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
-                <div style="height: 52px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
-                <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
-              </div>
-              <div style="width: 45%;">
-                <div>Banjar, ${tglCetak}</div>
-                <div>Bendahara ${escapeHtml(data.sumber_dana)}</div>
-                <div style="height: 52px;"></div>
-                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_BENDAHARA)}</div>
-                <div>NIP. ${escapeHtml(schoolSettings.NIP_BENDAHARA)}</div>
-              </div>
-            </div>
+            <table style="width: 100%; margin-top: 24px; text-align: center; font-size: 10.5pt; border-collapse: collapse; page-break-inside: avoid;">
+              <tr>
+                <td style="width: 48%; vertical-align: top;">
+                  <div>Mengetahui,</div>
+                  <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
+                  <div style="height: 52px;"></div>
+                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
+                  <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
+                </td>
+                <td style="width: 4%;"></td>
+                <td style="width: 48%; vertical-align: top;">
+                  <div>Banjar, ${tglCetak}</div>
+                  <div>Bendahara ${escapeHtml(data.sumber_dana)}</div>
+                  <div style="height: 52px;"></div>
+                  <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_BENDAHARA)}</div>
+                  <div>NIP. ${escapeHtml(schoolSettings.NIP_BENDAHARA)}</div>
+                </td>
+              </tr>
+            </table>
           </div>
         `;
       }
@@ -1263,11 +1333,11 @@
             LAPORAN SINGKAT PELAKSANAAN KEGIATAN
           </div>
 
-          <table style="width: 100%; font-size: 11pt; line-height: 1.6; margin-bottom: 14px;">
-            <tr><td style="width: 28%; font-weight: bold;">1. Nama Kegiatan</td><td style="width: 2%;">:</td><td>${escapeHtml(data.nama_kegiatan)}</td></tr>
-            <tr><td style="font-weight: bold;">2. Dasar Pelaksanaan</td><td>:</td><td>SK / Surat Tugas No. ${escapeHtml(data.nomor_sk || "-")} tanggal ${formatDateIndo(data.tanggal_sk)}</td></tr>
-            <tr><td style="font-weight: bold;">3. Waktu & Tempat</td><td>:</td><td>${formatDateIndo(data.tanggal_mulai)}, bertempat di ${escapeHtml(data.tempat_kegiatan)}</td></tr>
-            <tr><td style="font-weight: bold;">4. Sumber Anggaran</td><td>:</td><td>Dana ${escapeHtml(data.sumber_dana)} TA ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)} (${formatRupiah(data.total_bruto)})</td></tr>
+          <table style="width: 100%; font-size: 11pt; line-height: 1.6; margin-bottom: 14px; border-collapse: collapse;">
+            <tr><td style="width: 28%; font-weight: bold; vertical-align: top;">1. Nama Kegiatan</td><td style="width: 2%; vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(data.nama_kegiatan)}</td></tr>
+            <tr><td style="font-weight: bold; vertical-align: top;">2. Dasar Pelaksanaan</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">SK / Surat Tugas No. ${escapeHtml(data.nomor_sk || "-")} tanggal ${formatDateIndo(data.tanggal_sk)}</td></tr>
+            <tr><td style="font-weight: bold; vertical-align: top;">3. Waktu & Tempat</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${formatDateIndo(data.tanggal_mulai)}, bertempat di ${escapeHtml(data.tempat_kegiatan)}</td></tr>
+            <tr><td style="font-weight: bold; vertical-align: top;">4. Sumber Anggaran</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">Dana ${escapeHtml(data.sumber_dana)} TA ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)} (${formatRupiah(data.total_bruto)})</td></tr>
           </table>
 
           <div style="font-weight: bold; margin-top: 10px;">5. Latar Belakang & Tujuan Kegiatan:</div>
@@ -1276,22 +1346,25 @@
           <div style="font-weight: bold; margin-top: 12px;">6. Hasil Pelaksanaan Kegiatan:</div>
           <p style="text-align: justify; margin-top: 4px; white-space: pre-line;">${escapeHtml(data.hasil_kegiatan || "Seluruh rangkaian kegiatan telah terlaksana dengan tertib, lancar, dan mencapai target yang telah ditetapkan.")}</p>
 
-          <div style="margin-top: 30px; display: flex; justify-content: space-between; text-align: center; font-size: 10.5pt;">
-            <div style="width: 45%;">
-              <div>Mengetahui,</div>
-              <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
-              <div style="height: 55px;"></div>
-              <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
-              <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
-            </div>
-            <div style="width: 45%;">
-              <div>Banjar, ${tglCetak}</div>
-              <div>${escapeHtml(data.jabatan_pptk || "Ketua Panitia")}</div>
-              <div style="height: 55px;"></div>
-              <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_pptk || "....................................")}</div>
-              <div>${data.nip_pptk ? "NIP. " + escapeHtml(data.nip_pptk) : ""}</div>
-            </div>
-          </div>
+          <table style="width: 100%; margin-top: 30px; text-align: center; font-size: 10.5pt; border-collapse: collapse; page-break-inside: avoid;">
+            <tr>
+              <td style="width: 48%; vertical-align: top;">
+                <div>Mengetahui,</div>
+                <div>Kepala ${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
+                <div style="height: 55px;"></div>
+                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(schoolSettings.NAMA_KEPSEK)}</div>
+                <div>NIP. ${escapeHtml(schoolSettings.NIP_KEPSEK)}</div>
+              </td>
+              <td style="width: 4%;"></td>
+              <td style="width: 48%; vertical-align: top;">
+                <div>Banjar, ${tglCetak}</div>
+                <div>${escapeHtml(data.jabatan_pptk || "Ketua Panitia")}</div>
+                <div style="height: 55px;"></div>
+                <div style="font-weight: bold; text-decoration: underline;">${escapeHtml(data.nama_pptk || "....................................")}</div>
+                <div>${data.nip_pptk ? "NIP. " + escapeHtml(data.nip_pptk) : ""}</div>
+              </td>
+            </tr>
+          </table>
         </div>
       `;
 
@@ -1305,7 +1378,7 @@
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
               ${data.foto_nota.map((f, i) => `
-                <div style="border: 1px solid #000; padding: 8px; text-align: center;">
+                <div style="border: 1px solid #000; padding: 8px; text-align: center; page-break-inside: avoid;">
                   <img src="${f.url}" style="max-height: 230px; width: auto; max-width: 100%; margin: 0 auto; display: block;" />
                   <div style="font-size: 9.5pt; margin-top: 6px; font-weight: bold;">Bukti ${i + 1}: ${escapeHtml(f.caption || "Nota Pembelian")}</div>
                 </div>
@@ -1325,7 +1398,7 @@
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
               ${data.foto_dokumentasi.map((f, i) => `
-                <div style="border: 1px solid #000; padding: 8px; text-align: center;">
+                <div style="border: 1px solid #000; padding: 8px; text-align: center; page-break-inside: avoid;">
                   <img src="${f.url}" style="max-height: 220px; width: 100%; object-fit: cover; display: block;" />
                   <div style="font-size: 9.5pt; margin-top: 6px; font-style: italic;">Foto ${i + 1}: ${escapeHtml(f.caption || data.nama_kegiatan)}</div>
                 </div>
@@ -1377,14 +1450,14 @@
       let temp = "";
       if (nilai < 12) temp = " " + huruf[nilai];
       else if (nilai < 20) temp = terbilang(nilai - 10) + " Belas";
-      else if (nilai < 100) temp = terbilang(Math.floor(nilai / 10)) + " Puluh" + terbilang(nilai % 10);
-      else if (nilai < 200) temp = " Seratus" + terbilang(nilai - 100);
-      else if (nilai < 1000) temp = terbilang(Math.floor(nilai / 100)) + " Ratus" + terbilang(nilai % 100);
-      else if (nilai < 2000) temp = " Seribu" + terbilang(nilai - 1000);
-      else if (nilai < 1000000) temp = terbilang(Math.floor(nilai / 1000)) + " Ribu" + terbilang(nilai % 1000);
-      else if (nilai < 1000000000) temp = terbilang(Math.floor(nilai / 1000000)) + " Juta" + terbilang(nilai % 1000000);
-      else if (nilai < 1000000000000) temp = terbilang(Math.floor(nilai / 1000000000)) + " Miliar" + terbilang(nilai % 1000000000);
-      return temp.trim();
+      else if (nilai < 100) temp = terbilang(Math.floor(nilai / 10)) + " Puluh" + (nilai % 10 !== 0 ? " " + terbilang(nilai % 10) : "");
+      else if (nilai < 200) temp = " Seratus" + (nilai % 100 !== 0 ? " " + terbilang(nilai % 100) : "");
+      else if (nilai < 1000) temp = terbilang(Math.floor(nilai / 100)) + " Ratus" + (nilai % 100 !== 0 ? " " + terbilang(nilai % 100) : "");
+      else if (nilai < 2000) temp = " Seribu" + (nilai % 1000 !== 0 ? " " + terbilang(nilai % 1000) : "");
+      else if (nilai < 1000000) temp = terbilang(Math.floor(nilai / 1000)) + " Ribu" + (nilai % 1000 !== 0 ? " " + terbilang(nilai % 1000) : "");
+      else if (nilai < 1000000000) temp = terbilang(Math.floor(nilai / 1000000)) + " Juta" + (nilai % 1000000 !== 0 ? " " + terbilang(nilai % 1000000) : "");
+      else if (nilai < 1000000000000) temp = terbilang(Math.floor(nilai / 1000000000)) + " Miliar" + (nilai % 1000000000 !== 0 ? " " + terbilang(nilai % 1000000000) : "");
+      return temp.replace(/\s+/g, " ").trim();
     }
 
     function escapeHtml(str) {
