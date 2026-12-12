@@ -457,35 +457,47 @@
       <div id="form-step-4" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
         <div class="border-b pb-3">
           <h3 class="text-base font-bold text-slate-800">Lampiran Bukti Nota Asli & Dokumentasi Kegiatan</h3>
-          <p class="text-xs text-slate-500 mt-0.5">Semua foto otomatis disimpan ke Google Drive dalam folder terpisah berdasarkan <strong>Tanggal Kegiatan - Nama Kegiatan</strong>.</p>
+          <p class="text-xs text-slate-500 mt-0.5">Semua foto otomatis disimpan ke Google Drive dalam folder <strong>ARSIP_FOTO_SPJ_BOSP</strong> (di folder Spreadsheet) per <strong>Tanggal Kegiatan - Nama Kegiatan</strong>.</p>
         </div>
 
+        <!-- Upload Foto Nota -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <label class="block text-sm font-bold text-slate-700">1. Foto Nota / Kuitansi Toko / Faktur Asli</label>
               <p class="text-xs text-slate-500">Foto akan otomatis dikompres dan disusun rapi dalam lampiran bukti pengeluaran.</p>
             </div>
-            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">
-              + Pilih Foto Nota
-              <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event, 'nota')" class="hidden" />
-            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearAllPhotos('nota')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">
+                Hapus Semua Nota
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">
+                + Pilih Foto Nota
+                <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event, 'nota')" class="hidden" />
+              </label>
+            </div>
           </div>
           <div id="preview-nota" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
         </div>
 
         <hr />
 
+        <!-- Upload Foto Dokumentasi -->
         <div class="space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <label class="block text-sm font-bold text-slate-700">2. Foto Dokumentasi Pelaksanaan Kegiatan</label>
               <p class="text-xs text-slate-500">Unggah 2–4 foto kegiatan (pembukaan, pelaksanaan, peserta) beserta keterangannya.</p>
             </div>
-            <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">
-              + Pilih Foto Kegiatan
-              <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event, 'dokumentasi')" class="hidden" />
-            </label>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearAllPhotos('dokumentasi')" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">
+                Hapus Semua Foto
+              </button>
+              <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">
+                + Pilih Foto Kegiatan
+                <input type="file" accept="image/*" multiple onchange="handlePhotoUpload(event, 'dokumentasi')" class="hidden" />
+              </label>
+            </div>
           </div>
           <div id="preview-dokumentasi" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
         </div>
@@ -1047,6 +1059,33 @@
       event.target.value = "";
     }
 
+    function handleSinglePhotoReplace(event, type, idx) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const maxW = 1000;
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL("image/jpeg", 0.78);
+
+          const targetList = type === "nota" ? photosNota : photosDok;
+          const oldCaption = targetList[idx] ? targetList[idx].caption : file.name.replace(/\.[^/.]+$/, "");
+          targetList[idx] = { base64: compressed, url: compressed, caption: oldCaption };
+          renderPhotoPreviews(type);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = "";
+    }
+
     function renderPhotoPreviews(type) {
       const list = type === "nota" ? photosNota : photosDok;
       const container = document.getElementById(`preview-${type}`);
@@ -1055,11 +1094,23 @@
         return;
       }
 
+      const fallbackSvg = "data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%22300%22 height=%22160%22><rect width=%22100%25%22 height=%22100%25%22 fill=%22%23fee2e2%22/><text x=%2250%25%22 y=%2245%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23b91c1c%22 font-family=%22sans-serif%22 font-size=%2212%22>File di Drive sudah dihapus</text><text x=%2250%25%22 y=%2262%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%237f1d1d%22 font-family=%22sans-serif%22 font-size=%2211%22>Klik Ganti Foto atau tanda X merah</text></svg>";
+
       container.innerHTML = list.map((item, idx) => `
         <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50 space-y-2 relative">
-          <button type="button" onclick="removePhoto('${type}', ${idx})" class="absolute top-3 right-3 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold shadow">&times;</button>
-          <img src="${item.url}" class="w-full h-40 object-cover rounded-lg bg-white border" />
-          <input type="text" autocomplete="new-password" value="${escapeHtml(item.caption)}" onchange="updatePhotoCaption('${type}', ${idx}, this.value)" placeholder="Keterangan foto..." class="w-full rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white" />
+          <button type="button" onclick="removePhoto('${type}', ${idx})" title="Hapus foto ini" class="absolute top-3 right-3 w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-bold shadow hover:bg-rose-700">&times;</button>
+          <img
+            src="${item.url}"
+            onerror="this.onerror=null; this.src='${fallbackSvg}';"
+            class="w-full h-40 object-cover rounded-lg bg-white border"
+          />
+          <div class="flex items-center gap-1.5">
+            <input type="text" autocomplete="new-password" value="${escapeHtml(item.caption)}" onchange="updatePhotoCaption('${type}', ${idx}, this.value)" placeholder="Keterangan foto..." class="flex-1 rounded-lg border border-slate-300 px-2.5 py-1 text-xs bg-white" />
+            <label class="cursor-pointer px-2 py-1 rounded-lg bg-amber-100 text-amber-800 hover:bg-amber-200 text-[11px] font-semibold whitespace-nowrap">
+              Ganti
+              <input type="file" accept="image/*" onchange="handleSinglePhotoReplace(event, '${type}', ${idx})" class="hidden" />
+            </label>
+          </div>
         </div>
       `).join("");
     }
@@ -1067,6 +1118,15 @@
     function removePhoto(type, idx) {
       if (type === "nota") photosNota.splice(idx, 1);
       else photosDok.splice(idx, 1);
+      renderPhotoPreviews(type);
+    }
+
+    function clearAllPhotos(type) {
+      const list = type === "nota" ? photosNota : photosDok;
+      if (!list.length) return;
+      if (!confirm("Hapus semua foto pada bagian ini dari formulir?")) return;
+      if (type === "nota") photosNota = [];
+      else photosDok = [];
       renderPhotoPreviews(type);
     }
 
@@ -1147,6 +1207,12 @@
         if (json.status === "success") {
           document.getElementById("f-id-spj").value = json.id_spj;
           data.id_spj = json.id_spj;
+          photosNota = json.foto_nota || [];
+          photosDok = json.foto_dokumentasi || [];
+          data.foto_nota = photosNota;
+          data.foto_dokumentasi = photosDok;
+          renderPhotoPreviews("nota");
+          renderPhotoPreviews("dokumentasi");
           await loadInitialData(false);
           previewAndPrintSpj(false, data);
         } else {
