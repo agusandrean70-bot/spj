@@ -228,7 +228,7 @@
         <h3 class="text-base font-bold text-slate-800 border-b pb-3">Data Umum Kegiatan & Dasar Pelaksanaan</h3>
         <input type="hidden" id="f-id-spj" />
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Sumber Dana</label>
             <select id="f-sumber-dana" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
@@ -236,10 +236,32 @@
               <option value="BOSP Kinerja">BOSP Kinerja</option>
             </select>
           </div>
-          <div class="md:col-span-2">
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Kegiatan / Rekening ARKAS (Opsional)</label>
-            <input type="text" id="f-kode-rekening" placeholder="Contoh: 03.03.15 - 5.1.02.01.01.0052 (Belanja Makanan dan Minuman Rapat)" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Belanja (Tercetak di Kuitansi)</label>
+            <select id="f-jenis-belanja" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500">
+              <option value="Belanja Barang dan Jasa">Belanja Barang dan Jasa (5.1.02)</option>
+              <option value="Belanja Modal Peralatan dan Mesin">Belanja Modal Peralatan dan Mesin (5.2.02)</option>
+              <option value="Belanja Modal Aset Tetap Lainnya (Buku/Koleksi)">Belanja Modal Aset Tetap Lainnya / Buku (5.2.05)</option>
+              <option value="Belanja Modal Gedung dan Bangunan (Pemeliharaan Kapitalisasi)">Belanja Modal Gedung dan Bangunan (5.2.03)</option>
+            </select>
           </div>
+        </div>
+
+        <!-- AUTOCOMPLETE KODE KEGIATAN / REKENING ARKAS -->
+        <div class="relative">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">
+            Kode Kegiatan / Rekening ARKAS <span class="text-indigo-600 font-normal">(Ketik nama belanja, misal: makan, atk, honor, cetak, spanduk, sewa, laptop)</span>
+          </label>
+          <input
+            type="text"
+            id="f-kode-rekening"
+            autocomplete="off"
+            oninput="filterArkasDropdown(this.value)"
+            onfocus="filterArkasDropdown(this.value)"
+            placeholder="Ketik kata kunci belanja atau kode rekening ARKAS..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500"
+          />
+          <div id="arkas-dropdown" class="hidden absolute left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-xl max-h-64 overflow-y-auto z-40 divide-y divide-slate-100"></div>
         </div>
 
         <div>
@@ -501,6 +523,50 @@
     // =========================================================================
     const GAS_API_URL = "https://script.google.com/macros/s/AKfycbw-k4v4QZAfaWNilyoHvgYNzNGYAjzILH1SxwG7cggE2KdG9RHa6tCszk2NVFFHipOJ/exec"; 
 
+    // =========================================================================
+    // REFERENSI KODE REKENING ARKAS / BOSP STANDAR
+    // =========================================================================
+    const ARKAS_CODES = [
+      { code: "5.1.02.01.01.0052", name: "Belanja Makanan dan Minuman Rapat", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0053", name: "Belanja Makanan dan Minuman Jamuan Tamu", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0055", name: "Belanja Makanan dan Minuman pada Fasilitas Pelayanan Urusan Pendidikan (Konsumsi Kegiatan/Siswa)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0024", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat Tulis Kantor (ATK)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0025", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Kertas dan Cover", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0026", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Bahan Cetak / Spanduk / Baliho", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0027", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Benda Pos / Materai", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0029", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Bahan Komputer (Tinta/Toner)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0030", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Perabot Kantor / Alat Kebersihan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0036", name: "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat/Bahan untuk Kegiatan Kantor Lainnya", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0037", name: "Belanja Obat-Obatan - Obat-Obatan (UKS / P3K)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0001", name: "Belanja Bahan - Bahan Bangunan dan Konstruksi (Pemeliharaan Ringan)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.01.01.0012", name: "Belanja Bahan - Bahan Lainnya (Bahan Praktikum / Ekstrakurikuler)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0003", name: "Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0004", name: "Honorarium Tim Pelaksana Kegiatan dan Sekretariat Tim Pelaksana Kegiatan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0013", name: "Belanja Jasa Tenaga Pendidikan / Guru Tidak Tetap (GTT) / Pelatih Ekstrakurikuler", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0016", name: "Belanja Jasa Tenaga Penanganan Prasarana dan Sarana Umum / Kebersihan / Keamanan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0026", name: "Belanja Jasa Tenaga Administrasi / Operator Sekolah (PTT)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0029", name: "Belanja Jasa Tenaga Ahli / Juri Lomba", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0055", name: "Belanja Jasa Iklan/Reklame, Film, dan Pemotretan / Dokumentasi", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0061", name: "Belanja Tagihan Listrik", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0062", name: "Belanja Langganan Jurnal/Surat Kabar/Majalah", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.01.0063", name: "Belanja Kawat/Faksimili/Internet/TV Berlangganan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.04.0117", name: "Belanja Sewa Alat Kantor Lainnya / Sound System / Tenda / Perlengkapan Kegiatan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.04.0036", name: "Belanja Sewa Kendaraan Bermotor Penumpang (Transport Kegiatan)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.02.05.0009", name: "Belanja Sewa Bangunan Gedung Tempat Pertemuan / Aula / Lapangan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.03.02.0117", name: "Belanja Pemeliharaan Alat Kantor dan Rumah Tangga - Alat Kantor Lainnya", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.03.02.0405", name: "Belanja Pemeliharaan Komputer - Komputer Unit / Laptop / Jaringan", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.03.03.0001", name: "Belanja Pemeliharaan Bangunan Gedung - Bangunan Gedung Tempat Kerja / Ruang Kelas", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.04.01.0001", name: "Belanja Perjalanan Dinas Biasa (Luar Daerah / Provinsi)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.04.01.0003", name: "Belanja Perjalanan Dinas Dalam Kota / Dalam Kabupaten", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.1.02.05.01.0001", name: "Belanja Hadiah yang Bersifat Perlombaan (Piala / Piagam / Uang Pembinaan)", jenis: "Belanja Barang dan Jasa" },
+      { code: "5.2.02.05.01.0005", name: "Belanja Modal Alat Kantor Lainnya (LCD Proyektor / Mesin Fotokopi)", jenis: "Belanja Modal Peralatan dan Mesin" },
+      { code: "5.2.02.05.02.0001", name: "Belanja Modal Mebel (Meja / Kursi Siswa / Lemari)", jenis: "Belanja Modal Peralatan dan Mesin" },
+      { code: "5.2.02.06.01.0002", name: "Belanja Modal Peralatan Studio Audio (Speaker / Sound System / Mic)", jenis: "Belanja Modal Peralatan dan Mesin" },
+      { code: "5.2.02.10.01.0002", name: "Belanja Modal Personal Computer / Laptop / PC", jenis: "Belanja Modal Peralatan dan Mesin" },
+      { code: "5.2.02.10.02.0003", name: "Belanja Modal Peralatan Personal Computer (Printer / Scanner)", jenis: "Belanja Modal Peralatan dan Mesin" },
+      { code: "5.2.05.01.01.0001", name: "Belanja Modal Buku Umum / Buku Teks Pelajaran / Perpustakaan", jenis: "Belanja Modal Aset Tetap Lainnya (Buku/Koleksi)" }
+    ];
+
     // State Global
     let schoolSettings = {
       NAMA_PEMDA: "PEMERINTAH PROVINSI BALI",
@@ -527,6 +593,49 @@
       loadInitialData(false);
       addBelanjaRow();
     });
+
+    // Tutup dropdown ARKAS jika klik di luar input
+    document.addEventListener("click", (e) => {
+      const dropdown = document.getElementById("arkas-dropdown");
+      const input = document.getElementById("f-kode-rekening");
+      if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+        dropdown.classList.add("hidden");
+      }
+    });
+
+    function filterArkasDropdown(keyword) {
+      const dropdown = document.getElementById("arkas-dropdown");
+      const q = (keyword || "").toLowerCase().trim();
+      const filtered = q
+        ? ARKAS_CODES.filter(item => item.code.toLowerCase().includes(q) || item.name.toLowerCase().includes(q))
+        : ARKAS_CODES;
+
+      if (!filtered.length) {
+        dropdown.innerHTML = `<div class="p-3 text-xs text-slate-500">Tidak ditemukan di daftar cepat. Anda tetap bisa menggunakan kode/uraian yang diketik manual ini.</div>`;
+        dropdown.classList.remove("hidden");
+        return;
+      }
+
+      dropdown.innerHTML = filtered.map(item => `
+        <button type="button" onclick="selectArkasCode('${item.code}', '${escapeHtml(item.name)}', '${escapeHtml(item.jenis)}')" class="w-full text-left px-3.5 py-2.5 hover:bg-indigo-50 transition flex flex-col gap-0.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-mono text-xs font-bold text-indigo-700">${item.code}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${item.jenis}</span>
+          </div>
+          <div class="text-xs text-slate-700">${escapeHtml(item.name)}</div>
+        </button>
+      `).join("");
+      dropdown.classList.remove("hidden");
+    }
+
+    function selectArkasCode(code, name, jenis) {
+      document.getElementById("f-kode-rekening").value = `${code} (${name})`;
+      const jenisSelect = document.getElementById("f-jenis-belanja");
+      if (jenisSelect && jenis) {
+        jenisSelect.value = jenis;
+      }
+      document.getElementById("arkas-dropdown").classList.add("hidden");
+    }
 
     async function loadInitialData(isManualRefresh = false) {
       const badge = document.getElementById("connection-badge");
@@ -626,6 +735,7 @@
 
     function startNewSpj() {
       document.getElementById("f-id-spj").value = "";
+      document.getElementById("f-jenis-belanja").value = "Belanja Barang dan Jasa";
       document.getElementById("f-kode-rekening").value = "";
       document.getElementById("f-nama-kegiatan").value = "";
       document.getElementById("f-nomor-sk").value = "";
@@ -722,7 +832,7 @@
           <tr>
             <td class="p-2">
               <select onchange="updateBelanjaField(${idx}, 'kategori', this.value)" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs">
-                ${["Konsumsi", "ATK / Bahan", "Cetak / Spanduk", "Sewa / Jasa", "Transport / Lainnya"].map(c => 
+                ${["Konsumsi", "ATK / Bahan", "Cetak / Spanduk", "Sewa / Jasa", "Belanja Modal / Alat", "Transport / Lainnya"].map(c => 
                   `<option value="${c}" ${item.kategori === c ? "selected" : ""}>${c}</option>`
                 ).join("")}
               </select>
@@ -934,6 +1044,7 @@
       return {
         id_spj: document.getElementById("f-id-spj").value,
         sumber_dana: document.getElementById("f-sumber-dana").value,
+        jenis_belanja: document.getElementById("f-jenis-belanja").value,
         kode_rekening: document.getElementById("f-kode-rekening").value,
         nama_kegiatan: document.getElementById("f-nama-kegiatan").value.trim(),
         nomor_sk: document.getElementById("f-nomor-sk").value,
@@ -1007,6 +1118,13 @@
           const d = json.data;
           document.getElementById("f-id-spj").value = d.id_spj || "";
           document.getElementById("f-sumber-dana").value = d.sumber_dana || "BOSP Reguler";
+          if (d.jenis_belanja) {
+            document.getElementById("f-jenis-belanja").value = d.jenis_belanja;
+          } else if ((d.kode_rekening || "").startsWith("5.2")) {
+            document.getElementById("f-jenis-belanja").value = "Belanja Modal Peralatan dan Mesin";
+          } else {
+            document.getElementById("f-jenis-belanja").value = "Belanja Barang dan Jasa";
+          }
           document.getElementById("f-kode-rekening").value = d.kode_rekening || "";
           document.getElementById("f-nama-kegiatan").value = d.nama_kegiatan || "";
           document.getElementById("f-nomor-sk").value = d.nomor_sk || "";
@@ -1059,6 +1177,7 @@
 
     function previewAndPrintSpj(triggerWindowPrint = false, customData = null) {
       const data = customData || collectFormData();
+      const jenisBelanja = data.jenis_belanja || ((data.kode_rekening || "").startsWith("5.2") ? "Belanja Modal Peralatan dan Mesin" : "Belanja Barang dan Jasa");
       const printArea = document.getElementById("print-area");
       const tglCetak = formatDateIndo(data.tanggal_selesai || data.tanggal_mulai || new Date().toISOString().slice(0, 10));
 
@@ -1077,6 +1196,7 @@
           <div style="border: 2px solid #000; padding: 18px; margin: 24px auto; width: 90%; text-align: left;">
             <table style="width: 100%; font-size: 11.5pt; line-height: 1.7; border-collapse: collapse;">
               <tr><td style="width: 34%; font-weight: bold; vertical-align: top;">Nama Kegiatan</td><td style="width: 3%; vertical-align: top;">:</td><td style="font-weight: bold; vertical-align: top;">${escapeHtml(data.nama_kegiatan || "-")}</td></tr>
+              <tr><td style="font-weight: bold; vertical-align: top;">Jenis Belanja</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(jenisBelanja)}</td></tr>
               <tr><td style="font-weight: bold; vertical-align: top;">Kode Rekening / ARKAS</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${escapeHtml(data.kode_rekening || "-")}</td></tr>
               <tr><td style="font-weight: bold; vertical-align: top;">Dasar Pelaksanaan</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">SK / ST No. ${escapeHtml(data.nomor_sk || "-")}</td></tr>
               <tr><td style="font-weight: bold; vertical-align: top;">Waktu Pelaksanaan</td><td style="vertical-align: top;">:</td><td style="vertical-align: top;">${formatDateIndo(data.tanggal_mulai)} ${data.tanggal_selesai && data.tanggal_selesai !== data.tanggal_mulai ? "s.d. " + formatDateIndo(data.tanggal_selesai) : ""}</td></tr>
@@ -1093,15 +1213,20 @@
         </div>
       `;
 
-      // 2. HALAMAN KUITANSI UMUM (FORMAT A2 DINAS)
+      // 2. HALAMAN KUITANSI UMUM (FORMAT A2 DINAS DENGAN JENIS BELANJA)
       html += `
         <div class="spj-page">
           ${getKopSuratHtml()}
           <div style="border: 1.5px solid #000; padding: 14px;">
-            <table style="width: 100%; font-size: 10pt; border-bottom: 1px solid #000; margin-bottom: 10px; padding-bottom: 6px;">
+            <table style="width: 100%; font-size: 10pt; border-bottom: 1px solid #000; margin-bottom: 10px; padding-bottom: 6px; border-collapse: collapse;">
               <tr>
-                <td style="text-align: left;"><strong>Tahun Anggaran:</strong> ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</td>
-                <td style="text-align: right;"><strong>Kode Rekening:</strong> ${escapeHtml(data.kode_rekening || "-")}</td>
+                <td style="text-align: left; vertical-align: top; width: 42%;">
+                  <div><strong>Tahun Anggaran:</strong> ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</div>
+                  <div><strong>Jenis Belanja:</strong> ${escapeHtml(jenisBelanja)}</div>
+                </td>
+                <td style="text-align: right; vertical-align: top; width: 58%;">
+                  <div><strong>Kode Rekening:</strong> ${escapeHtml(data.kode_rekening || "-")}</div>
+                </td>
               </tr>
             </table>
             <div style="text-align: center; font-size: 14pt; font-weight: bold; text-decoration: underline; margin-bottom: 12px;">
@@ -1125,7 +1250,7 @@
                 <td style="vertical-align: top; padding-top: 6px;">Untuk Pembayaran</td>
                 <td style="vertical-align: top; padding-top: 6px;">:</td>
                 <td style="padding-top: 6px;">
-                  Belanja / Biaya Pelaksanaan Kegiatan <strong>${escapeHtml(data.nama_kegiatan)}</strong> pada ${escapeHtml(schoolSettings.NAMA_SEKOLAH)} sesuai rincian nota/daftar terlampir.
+                  <strong>${escapeHtml(jenisBelanja)}</strong> untuk pelaksanaan kegiatan <strong>${escapeHtml(data.nama_kegiatan)}</strong> pada ${escapeHtml(schoolSettings.NAMA_SEKOLAH)} sesuai rincian nota/daftar terlampir.
                 </td>
               </tr>
             </table>
@@ -1187,7 +1312,7 @@
               REKAPITULASI RINCIAN BELANJA & PERHITUNGAN PAJAK
             </div>
             <div style="text-align: center; font-size: 10.5pt; margin-bottom: 10px;">
-              Kegiatan: ${escapeHtml(data.nama_kegiatan)}
+              Kegiatan: ${escapeHtml(data.nama_kegiatan)} (${escapeHtml(jenisBelanja)})
             </div>
 
             <table class="formal-table">
