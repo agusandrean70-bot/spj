@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>E-SPJ BOSP | SMA Negeri 1 Banjar</title>
-  <link rel="icon" type="image/png" href="https://lh3.googleusercontent.com/d/1vrzUDNnQ_bppiVZjQm5O0EE2XxDhGPDg">
+  <link rel="icon" type="image/png" href="./favicon.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -13,7 +13,7 @@
     @media print {
       @page {
         size: A4 portrait;
-        margin: 12mm 15mm;
+        margin: 10mm 15mm 12mm 15mm;
       }
       html, body {
         background: #fff !important;
@@ -91,7 +91,7 @@
         max-width: 210mm;
         min-height: 297mm;
         margin: 0 auto 24px auto;
-        padding: 15mm 18mm;
+        padding: 12mm 18mm 15mm 18mm;
         box-shadow: 0 10px 25px rgba(0,0,0,0.12);
         font-family: "Times New Roman", Times, serif;
         font-size: 11.5pt;
@@ -532,7 +532,10 @@
     // KONFIGURASI BACKEND GOOGLE APPS SCRIPT
     // Tempel URL Web App (.exec) dari Google Apps Script Anda di bawah ini:
     // =========================================================================
-    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbxn1wZmPxiCy7MHZUfijUhYuwvqcQ6KQJENAvzxl1LCoPmaNZAJCzjluJRlJ65e0o_t/exec"; 
+    const GAS_API_URL = ""; 
+
+    // Nama file gambar Kop Surat yang disimpan di repositori GitHub
+    const KOP_SURAT_IMAGE = "./kop-surat.png";
 
     // Fallback default jika sheet Master_Rekening belum diisi
     const FALLBACK_REKENING = [
@@ -550,7 +553,7 @@
       NAMA_PEMDA: "PEMERINTAH PROVINSI BALI",
       NAMA_DINAS: "DINAS PENDIDIKAN KEPEMUDAAN DAN OLAHRAGA",
       NAMA_SEKOLAH: "SMA NEGERI 1 BANJAR",
-      ALAMAT_SEKOLAH: "Jl. Raya Banjar, Kec. Banjar, Kab. Buleleng, Bali 81152",
+      ALAMAT_SEKOLAH: "Alamat : Desa Banyuatis, Kec. Banjar, Kab. Buleleng, Bali 81152",
       TAHUN_ANGGARAN: "2026",
       NAMA_KEPSEK: "(Belum diatur di Sheet Pengaturan)",
       NIP_KEPSEK: "-",
@@ -1217,15 +1220,23 @@
     }
 
     // =========================================================================
-    // GENERATOR DOKUMEN CETAK SPJ RESMI (STANDAR DISDIKPORA BALI)
+    // KOP SURAT RESMI SEKOLAH (MENGGUNAKAN ./kop-surat.png DARI GITHUB)
     // =========================================================================
     function getKopSuratHtml() {
       return `
-        <div style="border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 14px; text-align: center;">
-          <div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(schoolSettings.NAMA_PEMDA)}</div>
-          <div style="font-size: 14pt; font-weight: bold;">${escapeHtml(schoolSettings.NAMA_DINAS)}</div>
-          <div style="font-size: 16pt; font-weight: bold;">${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
-          <div style="font-size: 9.5pt; font-style: italic;">${escapeHtml(schoolSettings.ALAMAT_SEKOLAH)}</div>
+        <div style="margin-bottom: 12px; text-align: center;">
+          <img
+            src="${KOP_SURAT_IMAGE}"
+            alt="Kop Surat SMA Negeri 1 Banjar"
+            style="width: 100%; max-height: 125px; object-fit: contain; display: block; margin: 0 auto;"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='block';"
+          />
+          <div style="display: none; border-bottom: 3px double #000; padding-bottom: 8px; text-align: center;">
+            <div style="font-size: 13pt; font-weight: bold; letter-spacing: 0.5px;">${escapeHtml(schoolSettings.NAMA_PEMDA)}</div>
+            <div style="font-size: 14pt; font-weight: bold;">${escapeHtml(schoolSettings.NAMA_DINAS)}</div>
+            <div style="font-size: 16pt; font-weight: bold;">${escapeHtml(schoolSettings.NAMA_SEKOLAH)}</div>
+            <div style="font-size: 9.5pt; font-style: italic;">${escapeHtml(schoolSettings.ALAMAT_SEKOLAH)}</div>
+          </div>
         </div>
       `;
     }
@@ -1241,7 +1252,7 @@
         <div class="spj-page cover-page" style="text-align: center;">
           <div>
             ${getKopSuratHtml()}
-            <div style="margin-top: 36px;">
+            <div style="margin-top: 32px;">
               <div style="font-size: 16pt; font-weight: bold; text-decoration: underline;">SURAT PERTANGGUNGJAWABAN (SPJ)</div>
               <div style="font-size: 13pt; font-weight: bold; margin-top: 6px;">DANA BANTUAN OPERASIONAL SATUAN PENDIDIKAN (${escapeHtml(data.sumber_dana.toUpperCase())})</div>
               <div style="font-size: 12pt; margin-top: 4px;">TAHUN ANGGARAN ${escapeHtml(schoolSettings.TAHUN_ANGGARAN)}</div>
@@ -1268,7 +1279,7 @@
         </div>
       `;
 
-      // 2. HALAMAN KUITANSI UMUM (FORMAT A2 DINAS DENGAN JENIS BELANJA)
+      // 2. HALAMAN KUITANSI UMUM
       html += `
         <div class="spj-page">
           ${getKopSuratHtml()}
