@@ -1,15 +1,15 @@
 /**
  * BACKEND SISTEM SPJ KEGIATAN DANA BOSP
  * Standar Format Disdikpora Provinsi Bali - SMA Negeri 1 Banjar
+ * Dilengkapi Master_Rekening dinamis & Subfolder Otomatis per Tanggal Kegiatan
  */
 
 const FOLDER_NAME = "ARSIP_FOTO_SPJ_BOSP";
 
-// Jalankan fungsi ini SEKALI saat pertama kali setup untuk membuat struktur Sheet & Folder Drive
 function setupDatabase() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  
-  // 1. Sheet Pengaturan Sekolah & Pejabat (Diedit manual oleh Admin/Bendahara di Sheet)
+
+  // 1. Sheet Pengaturan Sekolah & Pejabat
   let sheetSet = ss.getSheetByName("Pengaturan");
   if (!sheetSet) {
     sheetSet = ss.insertSheet("Pengaturan");
@@ -26,10 +26,62 @@ function setupDatabase() {
     sheetSet.appendRow(["NAMA_PENGURUS_BARANG", "Nama Pengurus Barang", "Untuk BAST Pengadaan Barang"]);
     sheetSet.appendRow(["NIP_PENGURUS_BARANG", "19880808 201503 1 003", "NIP Pengurus Barang"]);
     sheetSet.getRange("A1:C1").setFontWeight("bold").setBackground("#e2e8f0");
-    sheetSet.setColumnWidths(1, 3, 250);
+    sheetSet.setColumnWidths(1, 3, 260);
   }
 
-  // 2. Sheet Data_SPJ (Header Kegiatan)
+  // 2. Sheet Master_Rekening (Dikelola langsung dari Spreadsheet)
+  let sheetRek = ss.getSheetByName("Master_Rekening");
+  if (!sheetRek) {
+    sheetRek = ss.insertSheet("Master_Rekening");
+    sheetRek.appendRow(["Kode_Rekening", "Nama_Rekening", "Jenis_Belanja"]);
+    const defaultRekening = [
+      ["5.1.02.01.01.0052", "Belanja Makanan dan Minuman Rapat", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0053", "Belanja Makanan dan Minuman Jamuan Tamu", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0055", "Belanja Makanan dan Minuman pada Fasilitas Pelayanan Urusan Pendidikan (Konsumsi Kegiatan/Siswa)", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0024", "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat Tulis Kantor (ATK)", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0025", "Belanja Alat/Bahan untuk Kegiatan Kantor - Kertas dan Cover", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0026", "Belanja Alat/Bahan untuk Kegiatan Kantor - Bahan Cetak / Spanduk / Baliho", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0027", "Belanja Alat/Bahan untuk Kegiatan Kantor - Benda Pos / Materai", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0029", "Belanja Alat/Bahan untuk Kegiatan Kantor - Bahan Komputer (Tinta/Toner)", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0030", "Belanja Alat/Bahan untuk Kegiatan Kantor - Perabot Kantor / Alat Kebersihan", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0036", "Belanja Alat/Bahan untuk Kegiatan Kantor - Alat/Bahan untuk Kegiatan Kantor Lainnya", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0037", "Belanja Obat-Obatan - Obat-Obatan (UKS / P3K)", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0001", "Belanja Bahan - Bahan Bangunan dan Konstruksi (Pemeliharaan Ringan)", "Belanja Barang dan Jasa"],
+      ["5.1.02.01.01.0012", "Belanja Bahan - Bahan Lainnya (Bahan Praktikum / Ekstrakurikuler)", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0003", "Honorarium Narasumber atau Pembahas, Moderator, Pembawa Acara, dan Panitia", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0004", "Honorarium Tim Pelaksana Kegiatan dan Sekretariat Tim Pelaksana Kegiatan", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0013", "Belanja Jasa Tenaga Pendidikan / Guru Tidak Tetap (GTT) / Pelatih Ekstrakurikuler", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0016", "Belanja Jasa Tenaga Penanganan Prasarana dan Sarana Umum / Kebersihan / Keamanan", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0026", "Belanja Jasa Tenaga Administrasi / Operator Sekolah (PTT)", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0029", "Belanja Jasa Tenaga Ahli / Juri Lomba", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0055", "Belanja Jasa Iklan/Reklame, Film, dan Pemotretan / Dokumentasi", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0061", "Belanja Tagihan Listrik", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0062", "Belanja Langganan Jurnal/Surat Kabar/Majalah", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.01.0063", "Belanja Kawat/Faksimili/Internet/TV Berlangganan", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.04.0117", "Belanja Sewa Alat Kantor Lainnya / Sound System / Tenda / Perlengkapan Kegiatan", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.04.0036", "Belanja Sewa Kendaraan Bermotor Penumpang (Transport Kegiatan)", "Belanja Barang dan Jasa"],
+      ["5.1.02.02.05.0009", "Belanja Sewa Bangunan Gedung Tempat Pertemuan / Aula / Lapangan", "Belanja Barang dan Jasa"],
+      ["5.1.02.03.02.0117", "Belanja Pemeliharaan Alat Kantor dan Rumah Tangga - Alat Kantor Lainnya", "Belanja Barang dan Jasa"],
+      ["5.1.02.03.02.0405", "Belanja Pemeliharaan Komputer - Komputer Unit / Laptop / Jaringan", "Belanja Barang dan Jasa"],
+      ["5.1.02.03.03.0001", "Belanja Pemeliharaan Bangunan Gedung - Bangunan Gedung Tempat Kerja / Ruang Kelas", "Belanja Barang dan Jasa"],
+      ["5.1.02.04.01.0001", "Belanja Perjalanan Dinas Biasa (Luar Daerah / Provinsi)", "Belanja Barang dan Jasa"],
+      ["5.1.02.04.01.0003", "Belanja Perjalanan Dinas Dalam Kota / Dalam Kabupaten", "Belanja Barang dan Jasa"],
+      ["5.1.02.05.01.0001", "Belanja Hadiah yang Bersifat Perlombaan (Piala / Piagam / Uang Pembinaan)", "Belanja Barang dan Jasa"],
+      ["5.2.02.05.01.0005", "Belanja Modal Alat Kantor Lainnya (LCD Proyektor / Mesin Fotokopi)", "Belanja Modal Peralatan dan Mesin"],
+      ["5.2.02.05.02.0001", "Belanja Modal Mebel (Meja / Kursi Siswa / Lemari)", "Belanja Modal Peralatan dan Mesin"],
+      ["5.2.02.06.01.0002", "Belanja Modal Peralatan Studio Audio (Speaker / Sound System / Mic)", "Belanja Modal Peralatan dan Mesin"],
+      ["5.2.02.10.01.0002", "Belanja Modal Personal Computer / Laptop / PC", "Belanja Modal Peralatan dan Mesin"],
+      ["5.2.02.10.02.0003", "Belanja Modal Peralatan Personal Computer (Printer / Scanner)", "Belanja Modal Peralatan dan Mesin"],
+      ["5.2.05.01.01.0001", "Belanja Modal Buku Umum / Buku Teks Pelajaran / Perpustakaan", "Belanja Modal Aset Tetap Lainnya (Buku/Koleksi)"]
+    ];
+    sheetRek.getRange(2, 1, defaultRekening.length, 3).setValues(defaultRekening);
+    sheetRek.getRange("A1:C1").setFontWeight("bold").setBackground("#ede9fe");
+    sheetRek.setColumnWidth(1, 180);
+    sheetRek.setColumnWidth(2, 480);
+    sheetRek.setColumnWidth(3, 280);
+  }
+
+  // 3. Sheet Data_SPJ
   let sheetSpj = ss.getSheetByName("Data_SPJ");
   if (!sheetSpj) {
     sheetSpj = ss.insertSheet("Data_SPJ");
@@ -38,12 +90,14 @@ function setupDatabase() {
       "Nomor_SK", "Tanggal_SK", "Tanggal_Mulai", "Tanggal_Selesai", "Tempat_Kegiatan",
       "Nama_PPTK", "NIP_PPTK", "Jabatan_PPTK", "Nama_Penyedia", "Alamat_Penyedia",
       "Latar_Belakang", "Hasil_Kegiatan", "Total_Bruto", "Total_Pajak", "Total_Netto",
-      "Foto_Nota_JSON", "Foto_Dokumentasi_JSON"
+      "Foto_Nota_JSON", "Foto_Dokumentasi_JSON", "Jenis_Belanja"
     ]);
-    sheetSpj.getRange("A1:V1").setFontWeight("bold").setBackground("#dbeafe");
+    sheetSpj.getRange("A1:W1").setFontWeight("bold").setBackground("#dbeafe");
+  } else if (sheetSpj.getLastColumn() < 23) {
+    sheetSpj.getRange(1, 23).setValue("Jenis_Belanja").setFontWeight("bold").setBackground("#dbeafe");
   }
 
-  // 3. Sheet Rincian_Belanja
+  // 4. Sheet Rincian_Belanja
   let sheetBelanja = ss.getSheetByName("Rincian_Belanja");
   if (!sheetBelanja) {
     sheetBelanja = ss.insertSheet("Rincian_Belanja");
@@ -54,7 +108,7 @@ function setupDatabase() {
     sheetBelanja.getRange("A1:L1").setFontWeight("bold").setBackground("#dcfce7");
   }
 
-  // 4. Sheet Daftar_Penerima (Honor / Uang Saku / Daftar Hadir)
+  // 5. Sheet Daftar_Penerima
   let sheetPenerima = ss.getSheetByName("Daftar_Penerima");
   if (!sheetPenerima) {
     sheetPenerima = ss.insertSheet("Daftar_Penerima");
@@ -65,26 +119,23 @@ function setupDatabase() {
     sheetPenerima.getRange("A1:J1").setFontWeight("bold").setBackground("#fef9c3");
   }
 
-  // Hapus Sheet1 default jika masih kosong
   const defaultSheet = ss.getSheetByName("Sheet1");
   if (defaultSheet && defaultSheet.getLastRow() === 0) {
     ss.deleteSheet(defaultSheet);
   }
 
-  // Buat Folder Google Drive untuk Arsip Foto
-  getOrCreateFolder_(FOLDER_NAME);
-  Logger.log("Setup Database SPJ BOSP Selesai!");
+  getOrCreateFolder_(DriveApp.getRootFolder(), FOLDER_NAME);
+  Logger.log("Setup Database & Master_Rekening SPJ BOSP Selesai!");
 }
 
-function getOrCreateFolder_(folderName) {
-  const folders = DriveApp.getFoldersByName(folderName);
+function getOrCreateFolder_(parentFolder, folderName) {
+  const folders = parentFolder.getFoldersByName(folderName);
   if (folders.hasNext()) {
     return folders.next();
   }
-  return DriveApp.createFolder(folderName);
+  return parentFolder.createFolder(folderName);
 }
 
-// Endpoint GET: Mengambil Pengaturan & Daftar Riwayat SPJ
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "init";
@@ -92,8 +143,14 @@ function doGet(e) {
 
     if (action === "init") {
       const settings = getSettings_(ss);
+      const rekening = getMasterRekening_(ss);
       const listSpj = getAllSpj_(ss);
-      return jsonResponse_({ status: "success", settings: settings, list: listSpj });
+      return jsonResponse_({
+        status: "success",
+        settings: settings,
+        rekening: rekening,
+        list: listSpj
+      });
     }
 
     if (action === "detail" && e.parameter.id) {
@@ -107,7 +164,6 @@ function doGet(e) {
   }
 }
 
-// Endpoint POST: Menyimpan / Update / Hapus SPJ & Upload Foto ke Drive
 function doPost(e) {
   try {
     const payload = JSON.parse(e.postData.contents);
@@ -128,13 +184,23 @@ function doPost(e) {
         deleteSpjById_(ss, spjId);
       }
 
-      // Proses Upload Foto Base64 ke Google Drive jika ada foto baru
-      const folder = getOrCreateFolder_(FOLDER_NAME);
-      const savedNota = processPhotos_(data.foto_nota || [], folder, spjId + "_NOTA");
-      const savedDok = processPhotos_(data.foto_dokumentasi || [], folder, spjId + "_DOK");
+      // Buat subfolder berdasarkan Tanggal Kegiatan & Nama Kegiatan di Google Drive
+      const rootArsipFolder = getOrCreateFolder_(DriveApp.getRootFolder(), FOLDER_NAME);
+      const tglFolder = (data.tanggal_mulai || Utilities.formatDate(new Date(), "Asia/Makassar", "yyyy-MM-dd")).trim();
+      const safeNamaKegiatan = (data.nama_kegiatan || "Kegiatan_Tanpa_Nama")
+        .replace(/[\\/:*?"<>|]/g, "")
+        .trim()
+        .substring(0, 60);
+      const activityFolderName = `${tglFolder} - ${safeNamaKegiatan}`;
+      const activityFolder = getOrCreateFolder_(rootArsipFolder, activityFolderName);
 
-      // 1. Simpan ke Data_SPJ
+      const savedNota = processPhotos_(data.foto_nota || [], activityFolder, "NOTA");
+      const savedDok = processPhotos_(data.foto_dokumentasi || [], activityFolder, "DOKUMENTASI");
+
       const sheetSpj = ss.getSheetByName("Data_SPJ");
+      if (sheetSpj.getLastColumn() < 23) {
+        sheetSpj.getRange(1, 23).setValue("Jenis_Belanja").setFontWeight("bold").setBackground("#dbeafe");
+      }
       sheetSpj.appendRow([
         spjId,
         new Date(),
@@ -157,10 +223,10 @@ function doPost(e) {
         Number(data.total_pajak || 0),
         Number(data.total_netto || 0),
         JSON.stringify(savedNota),
-        JSON.stringify(savedDok)
+        JSON.stringify(savedDok),
+        data.jenis_belanja || "Belanja Barang dan Jasa"
       ]);
 
-      // 2. Simpan ke Rincian_Belanja
       const sheetBelanja = ss.getSheetByName("Rincian_Belanja");
       (data.rincian_belanja || []).forEach((item, idx) => {
         sheetBelanja.appendRow([
@@ -179,7 +245,6 @@ function doPost(e) {
         ]);
       });
 
-      // 3. Simpan ke Daftar_Penerima
       const sheetPenerima = ss.getSheetByName("Daftar_Penerima");
       (data.daftar_penerima || []).forEach((p, idx) => {
         sheetPenerima.appendRow([
@@ -199,9 +264,10 @@ function doPost(e) {
       return jsonResponse_({
         status: "success",
         id_spj: spjId,
+        folder_name: activityFolderName,
         foto_nota: savedNota,
         foto_dokumentasi: savedDok,
-        message: "SPJ berhasil disimpan ke Google Sheets & Drive!"
+        message: "SPJ & dokumentasi berhasil disimpan ke folder: " + activityFolderName
       });
     }
 
@@ -213,16 +279,15 @@ function doPost(e) {
 
 function processPhotos_(photoList, folder, prefix) {
   return photoList.map((item, idx) => {
-    // Jika sudah berupa URL Drive (saat edit), pertahankan
     if (item.url && item.url.startsWith("http")) {
       return { url: item.url, caption: item.caption || "" };
     }
-    // Jika masih base64, simpan ke Drive dan buat link thumbnail publik
     if (item.base64 && item.base64.includes(",")) {
       const parts = item.base64.split(",");
       const mimeMatch = parts[0].match(/:(.*?);/);
       const mimeType = mimeMatch ? mimeMatch[1] : "image/jpeg";
-      const blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, `${prefix}_${idx + 1}.jpg`);
+      const safeCaption = (item.caption || `${prefix}_${idx + 1}`).replace(/[\\/:*?"<>|]/g, "").trim().substring(0, 40);
+      const blob = Utilities.newBlob(Utilities.base64Decode(parts[1]), mimeType, `${prefix}_${idx + 1}_${safeCaption}.jpg`);
       const file = folder.createFile(blob);
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       const fileId = file.getId();
@@ -237,6 +302,7 @@ function processPhotos_(photoList, folder, prefix) {
 
 function getSettings_(ss) {
   const sheet = ss.getSheetByName("Pengaturan");
+  if (!sheet) return {};
   const rows = sheet.getDataRange().getValues();
   const obj = {};
   for (let i = 1; i < rows.length; i++) {
@@ -245,8 +311,25 @@ function getSettings_(ss) {
   return obj;
 }
 
+function getMasterRekening_(ss) {
+  const sheet = ss.getSheetByName("Master_Rekening");
+  if (!sheet) return [];
+  const rows = sheet.getDataRange().getValues();
+  const list = [];
+  for (let i = 1; i < rows.length; i++) {
+    const code = String(rows[i][0] || "").trim();
+    const name = String(rows[i][1] || "").trim();
+    const jenis = String(rows[i][2] || "Belanja Barang dan Jasa").trim();
+    if (code || name) {
+      list.push({ code: code, name: name, jenis: jenis });
+    }
+  }
+  return list;
+}
+
 function getAllSpj_(ss) {
   const sheet = ss.getSheetByName("Data_SPJ");
+  if (!sheet) return [];
   const rows = sheet.getDataRange().getValues();
   const list = [];
   for (let i = rows.length - 1; i >= 1; i--) {
@@ -256,11 +339,12 @@ function getAllSpj_(ss) {
       sumber_dana: rows[i][2],
       kode_rekening: rows[i][3],
       nama_kegiatan: rows[i][4],
-      tanggal_mulai: rows[i][7],
+      tanggal_mulai: formatDateInput_(rows[i][7]),
       nama_pptk: rows[i][10],
       total_bruto: Number(rows[i][17] || 0),
       total_pajak: Number(rows[i][18] || 0),
-      total_netto: Number(rows[i][19] || 0)
+      total_netto: Number(rows[i][19] || 0),
+      jenis_belanja: rows[i][22] || "Belanja Barang dan Jasa"
     });
   }
   return list;
@@ -294,14 +378,14 @@ function getSpjDetail_(ss, idSpj) {
         total_pajak: Number(r[18] || 0),
         total_netto: Number(r[19] || 0),
         foto_nota: safeJsonParse_(r[20]),
-        foto_dokumentasi: safeJsonParse_(r[21])
+        foto_dokumentasi: safeJsonParse_(r[21]),
+        jenis_belanja: r[22] || "Belanja Barang dan Jasa"
       };
       break;
     }
   }
   if (!header) return null;
 
-  // Rincian Belanja
   const sheetBelanja = ss.getSheetByName("Rincian_Belanja");
   const rowsBelanja = sheetBelanja.getDataRange().getValues();
   header.rincian_belanja = [];
@@ -323,7 +407,6 @@ function getSpjDetail_(ss, idSpj) {
     }
   }
 
-  // Daftar Penerima
   const sheetPenerima = ss.getSheetByName("Daftar_Penerima");
   const rowsPenerima = sheetPenerima.getDataRange().getValues();
   header.daftar_penerima = [];
@@ -349,6 +432,7 @@ function getSpjDetail_(ss, idSpj) {
 function deleteSpjById_(ss, idSpj) {
   ["Data_SPJ", "Rincian_Belanja", "Daftar_Penerima"].forEach(name => {
     const sheet = ss.getSheetByName(name);
+    if (!sheet) return;
     const rows = sheet.getDataRange().getValues();
     for (let i = rows.length - 1; i >= 1; i--) {
       if (rows[i][0] === idSpj) {
